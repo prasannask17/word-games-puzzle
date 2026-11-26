@@ -123,7 +123,7 @@ function providerConfigs() {
 function clean(raw) {
   const words = raw
     .map((word) => String(word).toUpperCase().replace(/[^A-Z]/g, ""))
-    .filter((word) => word.length >= 3 && word.length <= 8)
+    .filter((word) => word.length >= 3 && word.length <= 12)
     .filter((word) => !GENERIC.has(word.toLowerCase()))
     .filter((word) => !isInappropriate(word));
   return Array.from(new Set(words));
@@ -139,7 +139,7 @@ function collectStrings(value, out) {
   }
 }
 
-function extractWords(content) {
+function extractWordsAndFact(content) {
   let text = String(content || "").trim();
   text = text.replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
 
@@ -155,16 +155,28 @@ function extractWords(content) {
   for (const candidate of attempts) {
     try {
       const parsed = JSON.parse(candidate);
+      let fact = "";
+      if (parsed && typeof parsed === "object" && typeof parsed.fact === "string") {
+        fact = parsed.fact.trim();
+      }
       const strings = [];
-      collectStrings(parsed, strings);
+      if (parsed && Array.isArray(parsed.words)) {
+        for (const item of parsed.words) collectStrings(item, strings);
+      } else {
+        collectStrings(parsed, strings);
+      }
       const words = clean(strings);
-      if (words.length > 0) return words;
+      if (words.length > 0) return { words, fact };
     } catch {
-      // try the next shape
+      // try next candidate
     }
   }
 
-  return clean(text.match(/[A-Za-z]+/g) || []);
+  return { words: clean(text.match(/[A-Za-z]+/g) || []), fact: "" };
+}
+
+function extractWords(content) {
+  return extractWordsAndFact(content).words;
 }
 
 function mixHint(words) {
@@ -281,6 +293,7 @@ export async function generateTopicWords(topic, options = {}) {
   const attempts = options.attempts || 3;
   const count = options.count || 16;
   const exclude = options.exclude || [];
+  const difficultyCounts = options.difficultyCounts || null;
   const cleanTopic = String(topic || "").trim();
   if (!cleanTopic) throw new Error("Topic is required");
 
@@ -296,7 +309,7 @@ export async function generateTopicWords(topic, options = {}) {
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const prompt =
-      buildPrompt(cleanTopic, { exclude, count }) +
+      buildPrompt(cleanTopic, { exclude, count, difficultyCounts }) +
       (attempt > 1 ? mixHint(previous) : "");
 
     const available = providers.filter(
@@ -312,10 +325,15 @@ export async function generateTopicWords(topic, options = {}) {
     for (const provider of candidates) {
       try {
         const content = await callModel(prompt, provider);
-        const words = extractWords(content);
+        const { words, fact } = extractWordsAndFact(content);
         previous = words;
 
-        if (words.length >= count) return words.slice(0, count);
+        if (words.length >= count) {
+          return {
+            words: words.slice(0, count),
+            fact: fact || "",
+          };
+        }
 
         lastError = new Error(
           `${provider.name} returned only ${words.length} valid words`,
@@ -346,4 +364,4 @@ export async function generateTopicWords(topic, options = {}) {
   throw lastError || new Error(`Could not generate words for "${cleanTopic}"`);
 }
 
-export { GENERIC, isInappropriate };
+export { GENERIC, isInappropriate, providerConfigs, callModel };

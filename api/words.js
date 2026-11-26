@@ -6,13 +6,19 @@ const cache = new Map();
 export default async function handler(req, res) {
   const url = new URL(req.url, "http://localhost");
   const topic = (req.query?.topic || url.searchParams.get("topic") || "").trim();
+  const easy = parseInt(req.query?.easy || url.searchParams.get("easy") || "0", 10);
+  const medium = parseInt(req.query?.medium || url.searchParams.get("medium") || "0", 10);
+  const hard = parseInt(req.query?.hard || url.searchParams.get("hard") || "0", 10);
+  const tricky = parseInt(req.query?.tricky || url.searchParams.get("tricky") || "0", 10);
 
   if (!topic) {
     res.status(400).json({ error: "Missing topic" });
     return;
   }
 
-  const key = topic.toLowerCase();
+  const difficultyCounts = (easy || medium || hard || tricky) ? { easy, medium, hard, tricky } : null;
+  const totalCount = difficultyCounts ? (easy + medium + hard + tricky) : 16;
+  const key = `${topic.toLowerCase()}:${easy}_${medium}_${hard}_${tricky}`;
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
@@ -21,10 +27,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const words = await generateTopicWords(topic);
-    cache.set(key, { words, at: Date.now() });
+    const result = await generateTopicWords(topic, { count: totalCount, difficultyCounts });
+    const payload = Array.isArray(result)
+      ? { words: result, fact: "" }
+      : { words: result.words || [], fact: result.fact || "" };
+    cache.set(key, { ...payload, at: Date.now() });
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
-    res.status(200).json({ words });
+    res.status(200).json(payload);
   } catch (err) {
     res.status(502).json({ error: err.message || "Failed to generate words" });
   }

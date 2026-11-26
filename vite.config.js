@@ -5,11 +5,32 @@ function wordsApiPlugin() {
   return {
     name: "words-api",
     configureServer(server) {
+      server.middlewares.use("/api/topics", async (req, res) => {
+        try {
+          const { generateTopicIdeas } = await import("./api/topics.js");
+          const url = new URL(req.url || "/", "http://localhost");
+          const category = (url.searchParams.get("category") || "").trim();
+          const topics = await generateTopicIdeas(category);
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify({ topics }));
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ error: err.message }));
+        }
+      });
+
       server.middlewares.use("/api/words", async (req, res) => {
         try {
           const { generateTopicWords } = await import("./api/_lib/words.js");
           const url = new URL(req.url || "/", "http://localhost");
           const topic = (url.searchParams.get("topic") || "").trim();
+          const easy = parseInt(url.searchParams.get("easy") || "0", 10);
+          const medium = parseInt(url.searchParams.get("medium") || "0", 10);
+          const hard = parseInt(url.searchParams.get("hard") || "0", 10);
+          const tricky = parseInt(url.searchParams.get("tricky") || "0", 10);
 
           if (!topic) {
             res.statusCode = 400;
@@ -18,11 +39,16 @@ function wordsApiPlugin() {
             return;
           }
 
-          const words = await generateTopicWords(topic);
+          const difficultyCounts = (easy || medium || hard || tricky) ? { easy, medium, hard, tricky } : null;
+          const totalCount = difficultyCounts ? (easy + medium + hard + tricky) : 16;
+          const result = await generateTopicWords(topic, { count: totalCount, difficultyCounts });
+          const payload = Array.isArray(result)
+            ? { words: result, fact: "" }
+            : { words: result.words || [], fact: result.fact || "" };
           res.statusCode = 200;
           res.setHeader("Content-Type", "application/json");
           res.setHeader("Cache-Control", "no-store");
-          res.end(JSON.stringify({ words }));
+          res.end(JSON.stringify(payload));
         } catch (err) {
           res.statusCode = 502;
           res.setHeader("Content-Type", "application/json");

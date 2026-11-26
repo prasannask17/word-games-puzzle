@@ -2,14 +2,24 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function generateWords(topic, { retries = 2 } = {}) {
+export async function generateWords(topic, { retries = 2, difficultyCounts = null } = {}) {
   let lastError;
+
+  const params = new URLSearchParams({ topic });
+  if (difficultyCounts) {
+    if (difficultyCounts.easy !== undefined) params.set("easy", difficultyCounts.easy);
+    if (difficultyCounts.medium !== undefined) params.set("medium", difficultyCounts.medium);
+    if (difficultyCounts.hard !== undefined) params.set("hard", difficultyCounts.hard);
+    if (difficultyCounts.tricky !== undefined) params.set("tricky", difficultyCounts.tricky);
+  }
+
+  const expectedMin = difficultyCounts
+    ? (difficultyCounts.easy + difficultyCounts.medium + difficultyCounts.hard + difficultyCounts.tricky)
+    : 15;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const response = await fetch(
-        `/api/words?topic=${encodeURIComponent(topic)}`,
-      );
+      const response = await fetch(`/api/words?${params.toString()}`);
       if (!response.ok) {
         const body = await response.text();
         throw new Error(
@@ -19,10 +29,13 @@ export async function generateWords(topic, { retries = 2 } = {}) {
 
       const data = await response.json();
       const words = Array.isArray(data.words) ? data.words : [];
-      if (words.length < 15) {
-        throw new Error(`Expected at least 15 words, got ${words.length}`);
+      if (words.length < Math.min(expectedMin, 12)) {
+        throw new Error(`Expected at least ${expectedMin} words, got ${words.length}`);
       }
-      return words.slice(0, 16);
+      return {
+        words: words.slice(0, expectedMin || 16),
+        fact: typeof data.fact === "string" ? data.fact.trim() : "",
+      };
     } catch (err) {
       lastError = err;
       if (attempt < retries) await sleep(1000 * (attempt + 1));

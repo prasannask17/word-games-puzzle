@@ -9,6 +9,254 @@ import {
 } from "./lib/wordSearch.js";
 import { generateSudoku } from "./lib/sudoku.js";
 
+function DifficultyDistributionControls({
+  difficultyCounts,
+  onChange,
+  disabled,
+}) {
+  const PRESETS = [
+    { name: "Balanced", counts: { easy: 4, medium: 5, hard: 4, tricky: 3 } },
+    { name: "Challenging", counts: { easy: 2, medium: 4, hard: 6, tricky: 4 } },
+    { name: "Beginner", counts: { easy: 6, medium: 6, hard: 3, tricky: 1 } },
+    { name: "All Hard", counts: { easy: 0, medium: 4, hard: 8, tricky: 4 } },
+  ];
+
+  const total =
+    difficultyCounts.easy +
+    difficultyCounts.medium +
+    difficultyCounts.hard +
+    difficultyCounts.tricky;
+
+  const handleChange = (key, val) => {
+    const num = Math.max(0, Math.min(16, parseInt(val, 10) || 0));
+    onChange({ ...difficultyCounts, [key]: num });
+  };
+
+  return (
+    <div className="difficulty-controls-container">
+      <div className="diff-header">
+        <label>Word Difficulty Split (Total: {total})</label>
+        <span className={`diff-total-badge ${total === 16 ? "valid" : "warning"}`}>
+          {total}/16 words
+        </span>
+      </div>
+
+      <div className="preset-buttons">
+        {PRESETS.map((p) => (
+          <button
+            key={p.name}
+            type="button"
+            className="preset-btn"
+            onClick={() => onChange(p.counts)}
+            disabled={disabled}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+
+      <div className="diff-inputs-grid">
+        <div className="diff-input-card easy">
+          <div className="diff-label">
+            <span className="diff-dot dot-easy"></span>
+            <strong>Easy</strong>
+            <small>(3–5 letters)</small>
+          </div>
+          <input
+            type="number"
+            min="0"
+            max="16"
+            value={difficultyCounts.easy}
+            onChange={(e) => handleChange("easy", e.target.value)}
+            disabled={disabled}
+          />
+        </div>
+
+        <div className="diff-input-card medium">
+          <div className="diff-label">
+            <span className="diff-dot dot-medium"></span>
+            <strong>Medium</strong>
+            <small>(6–7 letters)</small>
+          </div>
+          <input
+            type="number"
+            min="0"
+            max="16"
+            value={difficultyCounts.medium}
+            onChange={(e) => handleChange("medium", e.target.value)}
+            disabled={disabled}
+          />
+        </div>
+
+        <div className="diff-input-card hard">
+          <div className="diff-label">
+            <span className="diff-dot dot-hard"></span>
+            <strong>Hard</strong>
+            <small>(8–10 letters)</small>
+          </div>
+          <input
+            type="number"
+            min="0"
+            max="16"
+            value={difficultyCounts.hard}
+            onChange={(e) => handleChange("hard", e.target.value)}
+            disabled={disabled}
+          />
+        </div>
+
+        <div className="diff-input-card tricky">
+          <div className="diff-label">
+            <span className="diff-dot dot-tricky"></span>
+            <strong>Tricky</strong>
+            <small>(Unique patterns)</small>
+          </div>
+          <input
+            type="number"
+            min="0"
+            max="16"
+            value={difficultyCounts.tricky}
+            onChange={(e) => handleChange("tricky", e.target.value)}
+            disabled={disabled}
+          />
+        </div>
+      </div>
+      {total !== 16 && (
+        <div className="diff-hint">
+          * Recommended total is 16 words for the 15x15 puzzle grid.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TopicInspirationGenerator({ onAddTopic, onReplaceAllTopics, disabled }) {
+  const [topicIdeas, setTopicIdeas] = useState([
+    "Words with Silent Letters (K, W, B)",
+    "Words with 2 Vowels or Double O",
+    "Bioluminescent Creatures of the Deep",
+    "Extreme Places on Earth",
+    "Lost Ancient Civilizations",
+    "Cosmic Nebulae & Black Holes",
+    "Carnivorous Plants & Flora Oddities",
+    "Futuristic Bionics & Robotics",
+  ]);
+  const [isFetching, setIsFetching] = useState(false);
+  const [selectedTheme, setSelectedTheme] = useState("all");
+  const [copiedIndex, setCopiedIndex] = useState(null);
+
+  const THEMES = [
+    { id: "all", label: "🌟 Surprise Mix" },
+    { id: "word-quirks", label: "🔤 Word & Letter Quirks" },
+    { id: "world-wonders", label: "🌍 Wonders of the World" },
+    { id: "science-space", label: "🚀 Deep Science & Cosmos" },
+    { id: "nature-oddities", label: "🌿 Nature Oddities" },
+  ];
+
+  const handleFetchIdeas = async (themeId = selectedTheme) => {
+    setIsFetching(true);
+    try {
+      const themeObj = THEMES.find((t) => t.id === themeId);
+      const query = themeId === "all" ? "" : (themeObj?.label || "");
+      const res = await fetch(`/api/topics?category=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.topics) && data.topics.length > 0) {
+          setTopicIdeas(data.topics);
+        }
+      }
+    } catch {
+      // Keep existing list on failure
+    } finally {
+      setIsFetching(false);
+    }
+  };
+
+  const handleSelectTheme = (themeId) => {
+    setSelectedTheme(themeId);
+    handleFetchIdeas(themeId);
+  };
+
+  const handleCopy = (topic, index) => {
+    navigator.clipboard.writeText(topic);
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 1500);
+  };
+
+  return (
+    <div className="topic-generator-container">
+      <div className="topic-gen-header">
+        <div className="topic-gen-title">
+          <span>💡</span>
+          <strong>Need Topic Ideas?</strong>
+        </div>
+        <button
+          type="button"
+          className="topic-gen-refresh-btn"
+          onClick={() => handleFetchIdeas(selectedTheme)}
+          disabled={disabled || isFetching}
+          title="Generate fresh topic ideas"
+        >
+          {isFetching ? "Generating..." : "🔄 Generate New Ideas"}
+        </button>
+      </div>
+
+      <div className="topic-theme-pills">
+        {THEMES.map((theme) => (
+          <button
+            key={theme.id}
+            type="button"
+            className={`theme-pill ${selectedTheme === theme.id ? "active" : ""}`}
+            onClick={() => handleSelectTheme(theme.id)}
+            disabled={disabled || isFetching}
+          >
+            {theme.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="topic-ideas-scroll-list">
+        {topicIdeas.map((idea, index) => (
+          <div className="topic-idea-chip" key={index}>
+            <span className="topic-idea-text" title={idea}>
+              {idea}
+            </span>
+            <div className="topic-idea-actions">
+              <button
+                type="button"
+                className="chip-action-btn add-btn"
+                onClick={() => onAddTopic(idea)}
+                disabled={disabled}
+                title="Add to topic list"
+              >
+                + Add
+              </button>
+              <button
+                type="button"
+                className="chip-action-btn copy-btn"
+                onClick={() => handleCopy(idea, index)}
+                title="Copy to clipboard"
+              >
+                {copiedIndex === index ? "✓" : "📋"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="topic-gen-footer-actions">
+        <button
+          type="button"
+          className="btn-use-all"
+          onClick={() => onReplaceAllTopics(topicIdeas.slice(0, 4).join(", "))}
+          disabled={disabled}
+        >
+          Use Top 4 Ideas As Book Topics
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function TopicInput({ value, onChange, disabled }) {
   return (
     <div className="topic-input-container">
@@ -91,32 +339,76 @@ function WordList({ words }) {
     <div className="word-list">
       {words.map((word, index) => (
         <div className="word-item" key={index}>
-          <div className="checkbox"></div> {word}
+          <span className="checkbox" />
+          <span className="word-text">{word}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function PuzzlePage({ puzzle, pageNumber, puzzleName }) {
+function PuzzlePage({
+  puzzle,
+  pageNumber,
+  puzzleName,
+  onDelete,
+  onRegenerate,
+  disabled,
+}) {
   return (
-    <div className="page puzzle-page">
-      <div className="page-header">
-        <div className="header-left">
-          <span className="puzzle-label">{puzzleName || `PUZZLE ${pageNumber}`}</span>
+    <div className="page-wrapper">
+      {(onDelete || onRegenerate) && (
+        <div className="puzzle-action-bar no-print">
+          <span className="puzzle-action-title">
+            Page {pageNumber}: <strong>{puzzle.topic}</strong>
+          </span>
+          <div className="puzzle-action-btns">
+            <button
+              type="button"
+              className="page-btn page-btn-regen"
+              onClick={onRegenerate}
+              disabled={disabled}
+              title="Regenerate this topic's puzzle"
+            >
+              🔄 Regenerate
+            </button>
+            <button
+              type="button"
+              className="page-btn page-btn-delete"
+              onClick={onDelete}
+              disabled={disabled}
+              title="Delete or replace this puzzle"
+            >
+              🗑️ Delete / Replace
+            </button>
+          </div>
         </div>
-        <div className="header-center">
-          <h1 className="topic-title">{puzzle.topic}</h1>
+      )}
+      <div className="page puzzle-page">
+        <div className="page-header">
+          <div className="header-left">
+            <span className="puzzle-label">
+              {puzzleName || `#${pageNumber}`}
+            </span>
+          </div>
+          <div className="header-right">
+            <h1 className="topic-title">{puzzle.topic}</h1>
+          </div>
         </div>
-        <div className="header-right" />
+        {puzzle.fact && (
+          <div className="puzzle-fact-container">
+            <span className="fact-badge">DID YOU KNOW?</span>
+            <p className="fact-text">{puzzle.fact}</p>
+          </div>
+        )}
+        <div className="grid-container">
+          <PuzzleGrid puzzle={puzzle} />
+        </div>
+        <div className="word-list-container">
+          <WordList words={puzzle.words} />
+        </div>
+        <div className="page-footer">{pageNumber}</div>
       </div>
-      <div className="grid-container">
-        <PuzzleGrid puzzle={puzzle} />
-      </div>
-      <div className="word-list-container">
-        <WordList words={puzzle.words} />
-      </div>
-      <div className="page-footer">PAGE {pageNumber}</div>
     </div>
   );
 }
@@ -125,8 +417,7 @@ function WordSolution({ puzzle, puzzleIndex }) {
   return (
     <div className="solution-container">
       <div className="solution-header">
-        <span className="solution-topic">{puzzle.topic}</span>
-        <span className="solution-page-ref">Page {puzzleIndex + 1}</span>
+        <span className="solution-page-ref">#{puzzleIndex + 1}</span>
       </div>
       <div className="solution-grid-wrapper">
         <div className="puzzle-grid solution-grid">
@@ -192,12 +483,96 @@ function WordSolutionsPage({ puzzles, pageNumber, startIndex }) {
           <WordSolution puzzle={puzzle} puzzleIndex={startIndex + index} key={index} />
         ))}
       </div>
-      <div className="page-footer">PAGE {pageNumber}</div>
+      <div className="page-footer">{pageNumber}</div>
     </div>
   );
 }
 
-function WordPreview({ puzzles }) {
+function DeleteReplaceModal({
+  puzzle,
+  pageNumber,
+  onClose,
+  onDeleteOnly,
+  onReplaceTopic,
+  isReplacing,
+}) {
+  const [newTopic, setNewTopic] = useState("");
+
+  const handleReplaceSubmit = (e) => {
+    e.preventDefault();
+    if (newTopic.trim()) {
+      onReplaceTopic(newTopic.trim());
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>Delete or Replace Puzzle</h3>
+          <button className="modal-close-btn" onClick={onClose}>
+            &times;
+          </button>
+        </div>
+        <div className="modal-body">
+          <p>
+            You are managing <strong>Page {pageNumber}</strong> (Topic:{" "}
+            <em>{puzzle.topic}</em>).
+          </p>
+          <p className="modal-subtext">Choose an option:</p>
+
+          <form onSubmit={handleReplaceSubmit} className="modal-replace-form">
+            <label htmlFor="modal-new-topic">
+              <strong>Option 1: Replace with a new topic</strong>
+            </label>
+            <div className="modal-input-row">
+              <input
+                id="modal-new-topic"
+                type="text"
+                placeholder="e.g. Oceans, Dinosaurs, Robots..."
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                disabled={isReplacing}
+                autoFocus
+              />
+              <button
+                type="submit"
+                className="btn-primary modal-action-btn"
+                disabled={!newTopic.trim() || isReplacing}
+              >
+                {isReplacing ? "Generating..." : "Generate & Replace"}
+              </button>
+            </div>
+          </form>
+
+          <div className="modal-divider">
+            <span>OR</span>
+          </div>
+
+          <div className="modal-delete-section">
+            <label>
+              <strong>Option 2: Delete and skip this page</strong>
+            </label>
+            <p className="modal-note">
+              This page will be removed, and all subsequent page numbers &
+              answer sheets will automatically re-align.
+            </p>
+            <button
+              type="button"
+              className="btn-danger modal-action-btn"
+              onClick={onDeleteOnly}
+              disabled={isReplacing}
+            >
+              🗑️ Delete & Recalculate Pages
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WordPreview({ puzzles, onDeletePuzzle, onRegeneratePuzzle, disabled }) {
   if (puzzles.length === 0) return null;
 
   const solutionPages = [];
@@ -212,7 +587,10 @@ function WordPreview({ puzzles }) {
           <PuzzlePage
             puzzle={puzzle}
             pageNumber={index + 1}
-            key={`puzzle-${index}`}
+            key={`puzzle-${index}-${puzzle.topic}`}
+            onDelete={() => onDeletePuzzle(index)}
+            onRegenerate={() => onRegeneratePuzzle(index)}
+            disabled={disabled}
           />
         ))}
         {solutionPages.map((page, index) => (
@@ -352,17 +730,16 @@ function SudokuPage({ puzzle, pageNumber }) {
     <div className="page sudoku-page">
       <div className="page-header">
         <div className="header-left">
-          <span className="puzzle-label">PUZZLE {puzzle.id}</span>
+          <span className="puzzle-label">#{puzzle.id}</span>
         </div>
-        <div className="header-center">
+        <div className="header-right">
           <h1 className="topic-title">{puzzle.title}</h1>
         </div>
-        <div className="header-right" />
       </div>
       <div className="sudoku-container">
         <SudokuGrid grid={puzzle.puzzleGrid} size="normal" />
       </div>
-      <div className="page-footer">PAGE {pageNumber}</div>
+      <div className="page-footer">{pageNumber}</div>
     </div>
   );
 }
@@ -371,10 +748,7 @@ function SudokuSolution({ puzzle, puzzleIndex }) {
   return (
     <div className="solution-container">
       <div className="solution-header">
-        <span className="solution-topic">
-          PUZZLE {puzzle.id} - {puzzle.difficulty.toUpperCase()}
-        </span>
-        <span className="solution-page-ref">Page {puzzleIndex + 1}</span>
+        <span className="solution-page-ref">#{puzzleIndex + 1}</span>
       </div>
       <div className="sudoku-solution-wrapper">
         <SudokuGrid grid={puzzle.solutionGrid} size="compact" />
@@ -394,7 +768,7 @@ function SudokuSolutionsPage({ puzzles, pageNumber, startIndex }) {
           <SudokuSolution puzzle={puzzle} puzzleIndex={startIndex + index} key={`sudoku-sol-${puzzle.id}`} />
         ))}
       </div>
-      <div className="page-footer">PAGE {pageNumber}</div>
+      <div className="page-footer">{pageNumber}</div>
     </div>
   );
 }
@@ -435,6 +809,12 @@ export default function App() {
 
   const [topics, setTopics] = useState("");
   const [puzzles, setPuzzles] = useState([]);
+  const [difficultyCounts, setDifficultyCounts] = useState({
+    easy: 4,
+    medium: 5,
+    hard: 4,
+    tricky: 3,
+  });
   const [status, setStatus] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState(null);
@@ -446,6 +826,40 @@ export default function App() {
   const [sudokuStatus, setSudokuStatus] = useState("");
   const [sudokuGenerating, setSudokuGenerating] = useState(false);
   const [sudokuError, setSudokuError] = useState(null);
+
+  const [activeModalPuzzleIndex, setActiveModalPuzzleIndex] = useState(null);
+  const [isReplacingPuzzle, setIsReplacingPuzzle] = useState(false);
+
+  const buildSinglePuzzle = async (topic, difficultySettings) => {
+    const result = await generateWords(topic, { difficultyCounts: difficultySettings });
+    const words = Array.isArray(result) ? result : (result.words || []);
+    const fact = (!Array.isArray(result) && result.fact) ? result.fact : "";
+
+    if (words.length < 12) {
+      throw new Error(`Expected at least 12 words, got ${words.length}`);
+    }
+
+    let puzzle = null;
+    let attempt = 0;
+    while (!puzzle && attempt < 15) {
+      attempt++;
+      const seed = hashString(topic + Date.now().toString() + attempt.toString());
+      try {
+        const candidate = generateWordSearch(topic.toUpperCase(), words, seed);
+        if (validatePuzzle(candidate)) {
+          puzzle = { ...candidate, fact };
+        }
+      } catch {
+        // try next seed
+      }
+    }
+
+    if (!puzzle) {
+      throw new Error(`Could not fit words for "${topic}" into the grid.`);
+    }
+
+    return puzzle;
+  };
 
   const handleGenerateWords = async () => {
     setError(null);
@@ -470,52 +884,7 @@ export default function App() {
           `Generating words for "${topic}" (${index + 1}/${topicList.length})...`,
         );
 
-        let words = [];
-
-        try {
-          words = await generateWords(topic);
-        } catch (err) {
-          console.error(`Word generation failed for "${topic}":`, err);
-          throw new Error(
-            `Unable to generate words for topic "${topic}". ${err.message || ""}`.trim(),
-          );
-        }
-
-        if (words.length < 15) {
-          throw new Error(
-            `Unable to generate at least 15 words for topic "${topic}".`,
-          );
-        }
-
-        setStatus(`Building puzzle for "${topic}"...`);
-
-        let puzzle = null;
-        let attempt = 0;
-        while (!puzzle && attempt < 10) {
-          attempt++;
-          const seed = hashString(
-            topic + Date.now().toString() + attempt.toString(),
-          );
-          try {
-            const candidate = generateWordSearch(
-              topic.toUpperCase(),
-              words,
-              seed,
-            );
-            if (validatePuzzle(candidate)) {
-              puzzle = candidate;
-            }
-          } catch {
-            // try the next seed
-          }
-        }
-
-        if (!puzzle) {
-          throw new Error(
-            `Could not fit all words for topic "${topic}" into the grid after multiple attempts.`,
-          );
-        }
-
+        const puzzle = await buildSinglePuzzle(topic, difficultyCounts);
         generated.push(puzzle);
       }
 
@@ -530,11 +899,66 @@ export default function App() {
     }
   };
 
+  const handleAddTopicIdea = (newTopic) => {
+    setTopics((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return newTopic;
+      return `${trimmed}, ${newTopic}`;
+    });
+  };
+
   const handleClearWords = () => {
     setTopics("");
     setPuzzles([]);
     setStatus("");
     setError(null);
+  };
+
+  const handleDeletePuzzleOnly = (indexToDelete) => {
+    const updated = puzzles.filter((_, i) => i !== indexToDelete);
+    setPuzzles(updated);
+    setActiveModalPuzzleIndex(null);
+    setStatus(`Puzzle removed. Page numbers updated (now ${updated.length} puzzle${updated.length === 1 ? "" : "s"}).`);
+  };
+
+  const handleReplacePuzzleTopic = async (indexToReplace, newTopicName) => {
+    setIsReplacingPuzzle(true);
+    setStatus(`Generating replacement puzzle for "${newTopicName}"...`);
+    setError(null);
+
+    try {
+      const newPuzzle = await buildSinglePuzzle(newTopicName, difficultyCounts);
+      const updated = [...puzzles];
+      updated[indexToReplace] = newPuzzle;
+      setPuzzles(updated);
+      setActiveModalPuzzleIndex(null);
+      setStatus(`Replaced Page ${indexToReplace + 1} with "${newTopicName}".`);
+    } catch (err) {
+      setError(err.message || "Failed to replace puzzle topic.");
+    } finally {
+      setIsReplacingPuzzle(false);
+    }
+  };
+
+  const handleRegenerateSinglePuzzle = async (indexToRegen) => {
+    const currentTopic = puzzles[indexToRegen]?.topic;
+    if (!currentTopic) return;
+
+    setIsGenerating(true);
+    setStatus(`Regenerating puzzle for "${currentTopic}"...`);
+    setError(null);
+
+    try {
+      const newPuzzle = await buildSinglePuzzle(currentTopic, difficultyCounts);
+      const updated = [...puzzles];
+      updated[indexToRegen] = newPuzzle;
+      setPuzzles(updated);
+      setStatus(`Regenerated puzzle for "${currentTopic}".`);
+    } catch (err) {
+      setError(err.message || "Failed to regenerate puzzle.");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleGenerateSudoku = () => {
@@ -592,8 +1016,9 @@ export default function App() {
         const canvas = await html2canvas(pages[index], {
           scale: 3,
           useCORS: true,
+          backgroundColor: "#ffffff",
         });
-        const image = canvas.toDataURL("image/jpeg", 1);
+        const image = canvas.toDataURL("image/jpeg", 1.0);
         if (index > 0) {
           pdf.addPage([140, 210], "portrait");
         }
@@ -637,9 +1062,19 @@ export default function App() {
             </header>
             <main>
               {error && <div className="error-message">{error}</div>}
+              <TopicInspirationGenerator
+                onAddTopic={handleAddTopicIdea}
+                onReplaceAllTopics={setTopics}
+                disabled={isGenerating}
+              />
               <TopicInput
                 value={topics}
                 onChange={setTopics}
+                disabled={isGenerating}
+              />
+              <DifficultyDistributionControls
+                difficultyCounts={difficultyCounts}
+                onChange={setDifficultyCounts}
                 disabled={isGenerating}
               />
               <WordControls
@@ -683,7 +1118,26 @@ export default function App() {
 
       <div className="preview-area">
         {tab === "words" ? (
-          <WordPreview puzzles={puzzles} />
+          <>
+            <WordPreview
+              puzzles={puzzles}
+              onDeletePuzzle={(index) => setActiveModalPuzzleIndex(index)}
+              onRegeneratePuzzle={handleRegenerateSinglePuzzle}
+              disabled={isGenerating || isReplacingPuzzle}
+            />
+            {activeModalPuzzleIndex !== null && puzzles[activeModalPuzzleIndex] && (
+              <DeleteReplaceModal
+                puzzle={puzzles[activeModalPuzzleIndex]}
+                pageNumber={activeModalPuzzleIndex + 1}
+                onClose={() => setActiveModalPuzzleIndex(null)}
+                onDeleteOnly={() => handleDeletePuzzleOnly(activeModalPuzzleIndex)}
+                onReplaceTopic={(newTopic) =>
+                  handleReplacePuzzleTopic(activeModalPuzzleIndex, newTopic)
+                }
+                isReplacing={isReplacingPuzzle}
+              />
+            )}
+          </>
         ) : (
           <SudokuPreview puzzles={sudokuPuzzles} />
         )}
