@@ -1,13 +1,125 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { generateWords } from "./lib/words.js";
 import {
   generateWordSearch,
+  replaceWordInPuzzle,
   hashString,
   validatePuzzle,
 } from "./lib/wordSearch.js";
 import { generateSudoku } from "./lib/sudoku.js";
+
+const HISTORY_STORAGE_KEY = "ws_puzzle_book_history_v1";
+
+function loadSavedHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistoryToStorage(historyList) {
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyList));
+  } catch (err) {
+    console.error("Failed to save history to localStorage", err);
+  }
+}
+
+function HistoryModal({
+  history,
+  onLoadEntry,
+  onDeleteEntry,
+  onClearAll,
+  onClose,
+}) {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="modal-content history-modal-content"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-header">
+          <h3>📚 Generation History ({history.length})</h3>
+          <button className="modal-close-btn" onClick={onClose}>
+            &times;
+          </button>
+        </div>
+        <div className="modal-body history-modal-body">
+          {history.length === 0 ? (
+            <div className="history-empty">
+              <p>No saved puzzle books yet.</p>
+              <small>
+                Every time you generate puzzles, they are automatically saved
+                here so you never lose them upon refresh.
+              </small>
+            </div>
+          ) : (
+            <>
+              <div className="history-actions-bar">
+                <small>Select an entry to load and edit its pages:</small>
+                <button
+                  type="button"
+                  className="btn-history-clear-all"
+                  onClick={onClearAll}
+                >
+                  Clear All History
+                </button>
+              </div>
+              <div className="history-list">
+                {history.map((item) => (
+                  <div className="history-card" key={item.id}>
+                    <div className="history-card-header">
+                      <strong className="history-title">
+                        {item.topicsSummary || "Untitled Book"}
+                      </strong>
+                      <span className="history-date">
+                        {new Date(item.timestamp).toLocaleString([], {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="history-details">
+                      <span>📄 {item.puzzles?.length || 0} Puzzle Page(s)</span>
+                      <span className="history-topics-tags">
+                        {item.topicsList?.join(" • ")}
+                      </span>
+                    </div>
+
+                    <div className="history-card-actions">
+                      <button
+                        type="button"
+                        className="btn-history-load"
+                        onClick={() => onLoadEntry(item)}
+                      >
+                        📂 Load & Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-history-delete"
+                        onClick={() => onDeleteEntry(item.id)}
+                        title="Delete this history entry"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function DifficultyDistributionControls({
   difficultyCounts,
@@ -277,6 +389,8 @@ function WordControls({
   status,
   isGenerating,
   hasPuzzles,
+  historyCount,
+  onOpenHistory,
   onGenerate,
   onClear,
   onPrint,
@@ -290,6 +404,15 @@ function WordControls({
           disabled={isGenerating}
         >
           {hasPuzzles ? "Regenerate" : "Generate Puzzle"}
+        </button>
+        <button
+          type="button"
+          className="btn-history-toggle"
+          onClick={onOpenHistory}
+          disabled={isGenerating}
+          title="Open previously generated puzzle books"
+        >
+          📚 History {historyCount > 0 ? `(${historyCount})` : ""}
         </button>
         {hasPuzzles && (
           <>
@@ -334,13 +457,24 @@ function PuzzleGrid({ puzzle }) {
   );
 }
 
-function WordList({ words }) {
+function WordList({ words, onDeleteWord, disabled }) {
   return (
     <div className="word-list">
       {words.map((word, index) => (
         <div className="word-item" key={index}>
           <span className="checkbox" />
           <span className="word-text">{word}</span>
+          {onDeleteWord && (
+            <button
+              type="button"
+              className="word-delete-btn no-print"
+              onClick={() => onDeleteWord(word)}
+              disabled={disabled}
+              title={`Replace "${word}" with a new word`}
+            >
+              ×
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -353,6 +487,7 @@ function PuzzlePage({
   puzzleName,
   onDelete,
   onRegenerate,
+  onDeleteWord,
   disabled,
 }) {
   return (
@@ -405,7 +540,11 @@ function PuzzlePage({
           <PuzzleGrid puzzle={puzzle} />
         </div>
         <div className="word-list-container">
-          <WordList words={puzzle.words} />
+          <WordList
+            words={puzzle.words}
+            onDeleteWord={onDeleteWord}
+            disabled={disabled}
+          />
         </div>
         <div className="page-footer">{pageNumber}</div>
       </div>
@@ -572,7 +711,13 @@ function DeleteReplaceModal({
   );
 }
 
-function WordPreview({ puzzles, onDeletePuzzle, onRegeneratePuzzle, disabled }) {
+function WordPreview({
+  puzzles,
+  onDeletePuzzle,
+  onRegeneratePuzzle,
+  onDeleteWord,
+  disabled,
+}) {
   if (puzzles.length === 0) return null;
 
   const solutionPages = [];
@@ -590,6 +735,7 @@ function WordPreview({ puzzles, onDeletePuzzle, onRegeneratePuzzle, disabled }) 
             key={`puzzle-${index}-${puzzle.topic}`}
             onDelete={() => onDeletePuzzle(index)}
             onRegenerate={() => onRegeneratePuzzle(index)}
+            onDeleteWord={(word) => onDeleteWord(index, word)}
             disabled={disabled}
           />
         ))}
@@ -827,6 +973,67 @@ export default function App() {
   const [sudokuGenerating, setSudokuGenerating] = useState(false);
   const [sudokuError, setSudokuError] = useState(null);
 
+  const [history, setHistory] = useState(() => loadSavedHistory());
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+
+  // Sync latest puzzles and topics on initial load from history if empty
+  useEffect(() => {
+    if (puzzles.length === 0 && history.length > 0) {
+      const latest = history[0];
+      if (latest.puzzles && latest.puzzles.length > 0) {
+        setPuzzles(latest.puzzles);
+        setTopics(latest.topicsRaw || latest.topicsList?.join(", ") || "");
+        setStatus(`Restored from history: "${latest.topicsSummary}" (${latest.puzzles.length} pages).`);
+      }
+    }
+  }, []);
+
+  // Whenever puzzles change by user action (generation, delete, replace, regen), auto-save into history
+  const recordToHistory = (newPuzzles, currentTopicsRaw) => {
+    if (!newPuzzles || newPuzzles.length === 0) return;
+    const topicsList = newPuzzles.map((p) => p.topic);
+    const summary = topicsList.slice(0, 3).join(", ") + (topicsList.length > 3 ? "..." : "");
+    const newEntry = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      topicsSummary: summary,
+      topicsRaw: currentTopicsRaw,
+      topicsList,
+      puzzles: newPuzzles,
+    };
+
+    setHistory((prev) => {
+      // Keep up to 25 previous runs
+      const updated = [newEntry, ...prev.filter((item) => item.topicsSummary !== summary)].slice(0, 25);
+      saveHistoryToStorage(updated);
+      return updated;
+    });
+  };
+
+  const handleLoadHistoryEntry = (entry) => {
+    if (!entry || !entry.puzzles) return;
+    setPuzzles(entry.puzzles);
+    setTopics(entry.topicsRaw || entry.topicsList?.join(", ") || "");
+    setShowHistoryModal(false);
+    setStatus(`Loaded "${entry.topicsSummary}" (${entry.puzzles.length} pages) from history. Ready to edit or export.`);
+  };
+
+  const handleDeleteHistoryEntry = (id) => {
+    setHistory((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      saveHistoryToStorage(updated);
+      return updated;
+    });
+  };
+
+  const handleClearAllHistory = () => {
+    if (window.confirm("Are you sure you want to clear all generation history?")) {
+      setHistory([]);
+      saveHistoryToStorage([]);
+      setStatus("History cleared.");
+    }
+  };
+
   const [activeModalPuzzleIndex, setActiveModalPuzzleIndex] = useState(null);
   const [isReplacingPuzzle, setIsReplacingPuzzle] = useState(false);
 
@@ -835,8 +1042,8 @@ export default function App() {
     const words = Array.isArray(result) ? result : (result.words || []);
     const fact = (!Array.isArray(result) && result.fact) ? result.fact : "";
 
-    if (words.length < 12) {
-      throw new Error(`Expected at least 12 words, got ${words.length}`);
+    if (words.length < 8) {
+      throw new Error(`Expected at least 8 words for "${topic}", got ${words.length}`);
     }
 
     let puzzle = null;
@@ -890,7 +1097,8 @@ export default function App() {
 
       setStatus("Creating solutions...");
       setPuzzles(generated);
-      setStatus("Ready");
+      recordToHistory(generated, topics);
+      setStatus("Ready (Saved to History)");
     } catch (err) {
       setError(err.message || "An unexpected error occurred.");
       setStatus("");
@@ -918,6 +1126,7 @@ export default function App() {
     const updated = puzzles.filter((_, i) => i !== indexToDelete);
     setPuzzles(updated);
     setActiveModalPuzzleIndex(null);
+    recordToHistory(updated, topics);
     setStatus(`Puzzle removed. Page numbers updated (now ${updated.length} puzzle${updated.length === 1 ? "" : "s"}).`);
   };
 
@@ -932,6 +1141,7 @@ export default function App() {
       updated[indexToReplace] = newPuzzle;
       setPuzzles(updated);
       setActiveModalPuzzleIndex(null);
+      recordToHistory(updated, topics);
       setStatus(`Replaced Page ${indexToReplace + 1} with "${newTopicName}".`);
     } catch (err) {
       setError(err.message || "Failed to replace puzzle topic.");
@@ -953,9 +1163,62 @@ export default function App() {
       const updated = [...puzzles];
       updated[indexToRegen] = newPuzzle;
       setPuzzles(updated);
+      recordToHistory(updated, topics);
       setStatus(`Regenerated puzzle for "${currentTopic}".`);
     } catch (err) {
       setError(err.message || "Failed to regenerate puzzle.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleDeleteSingleWord = async (puzzleIndex, wordToDelete) => {
+    const targetPuzzle = puzzles[puzzleIndex];
+    if (!targetPuzzle) return;
+
+    setIsGenerating(true);
+    setStatus(`Replacing "${wordToDelete}" in ${targetPuzzle.topic}...`);
+    setError(null);
+
+    // Track excluded words for this puzzle
+    const existingExcluded = targetPuzzle.excludedWords || [];
+    const updatedExcluded = [...new Set([...existingExcluded, wordToDelete, ...targetPuzzle.words])];
+
+    try {
+      // Fetch fresh candidate words excluding deleted word and current words
+      const result = await generateWords(targetPuzzle.topic, {
+        difficultyCounts,
+        exclude: updatedExcluded,
+      });
+
+      const candidateWords = Array.isArray(result) ? result : (result.words || []);
+      const newWord = candidateWords.find(
+        (w) => !targetPuzzle.words.includes(w) && !updatedExcluded.includes(w),
+      );
+
+      let newGridPuzzle;
+      if (newWord) {
+        // Swap ONLY this single word in the grid, preserving all other word positions & letters
+        newGridPuzzle = replaceWordInPuzzle(targetPuzzle, wordToDelete, newWord);
+        newGridPuzzle.excludedWords = updatedExcluded;
+        newGridPuzzle.fact = targetPuzzle.fact || "";
+      } else {
+        // If no additional word is found, keep the remaining words
+        const remainingWords = targetPuzzle.words.filter((w) => w !== wordToDelete);
+        const seed = hashString(targetPuzzle.topic + Date.now().toString());
+        newGridPuzzle = generateWordSearch(targetPuzzle.topic.toUpperCase(), remainingWords, seed);
+        newGridPuzzle.excludedWords = updatedExcluded;
+        newGridPuzzle.fact = targetPuzzle.fact || "";
+      }
+
+      const updatedPuzzles = [...puzzles];
+      updatedPuzzles[puzzleIndex] = newGridPuzzle;
+      setPuzzles(updatedPuzzles);
+      recordToHistory(updatedPuzzles, topics);
+      setStatus(newWord ? `Replaced "${wordToDelete}" with "${newWord}".` : `Removed "${wordToDelete}".`);
+    } catch (err) {
+      setError(err.message || `Failed to replace word "${wordToDelete}".`);
+      setStatus("");
     } finally {
       setIsGenerating(false);
     }
@@ -1081,6 +1344,8 @@ export default function App() {
                 status={status}
                 isGenerating={isGenerating}
                 hasPuzzles={puzzles.length > 0}
+                historyCount={history.length}
+                onOpenHistory={() => setShowHistoryModal(true)}
                 onGenerate={handleGenerateWords}
                 onClear={handleClearWords}
                 onPrint={() => downloadPdf("word-search-puzzles.pdf")}
@@ -1123,6 +1388,7 @@ export default function App() {
               puzzles={puzzles}
               onDeletePuzzle={(index) => setActiveModalPuzzleIndex(index)}
               onRegeneratePuzzle={handleRegenerateSinglePuzzle}
+              onDeleteWord={handleDeleteSingleWord}
               disabled={isGenerating || isReplacingPuzzle}
             />
             {activeModalPuzzleIndex !== null && puzzles[activeModalPuzzleIndex] && (
@@ -1135,6 +1401,15 @@ export default function App() {
                   handleReplacePuzzleTopic(activeModalPuzzleIndex, newTopic)
                 }
                 isReplacing={isReplacingPuzzle}
+              />
+            )}
+            {showHistoryModal && (
+              <HistoryModal
+                history={history}
+                onLoadEntry={handleLoadHistoryEntry}
+                onDeleteEntry={handleDeleteHistoryEntry}
+                onClearAll={handleClearAllHistory}
+                onClose={() => setShowHistoryModal(false)}
               />
             )}
           </>

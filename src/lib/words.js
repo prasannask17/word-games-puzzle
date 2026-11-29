@@ -2,7 +2,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function generateWords(topic, { retries = 2, difficultyCounts = null } = {}) {
+export async function generateWords(topic, { retries = 2, difficultyCounts = null, exclude = [] } = {}) {
   let lastError;
 
   const params = new URLSearchParams({ topic });
@@ -11,6 +11,9 @@ export async function generateWords(topic, { retries = 2, difficultyCounts = nul
     if (difficultyCounts.medium !== undefined) params.set("medium", difficultyCounts.medium);
     if (difficultyCounts.hard !== undefined) params.set("hard", difficultyCounts.hard);
     if (difficultyCounts.tricky !== undefined) params.set("tricky", difficultyCounts.tricky);
+  }
+  if (Array.isArray(exclude) && exclude.length > 0) {
+    params.set("exclude", exclude.join(","));
   }
 
   const expectedMin = difficultyCounts
@@ -29,8 +32,8 @@ export async function generateWords(topic, { retries = 2, difficultyCounts = nul
 
       const data = await response.json();
       const words = Array.isArray(data.words) ? data.words : [];
-      if (words.length < Math.min(expectedMin, 12)) {
-        throw new Error(`Expected at least ${expectedMin} words, got ${words.length}`);
+      if (words.length < 8) {
+        throw new Error(`Expected at least 8 relevant words, got ${words.length}`);
       }
       return {
         words: words.slice(0, expectedMin || 16),

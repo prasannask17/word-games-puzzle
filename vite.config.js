@@ -31,6 +31,8 @@ function wordsApiPlugin() {
           const medium = parseInt(url.searchParams.get("medium") || "0", 10);
           const hard = parseInt(url.searchParams.get("hard") || "0", 10);
           const tricky = parseInt(url.searchParams.get("tricky") || "0", 10);
+          const excludeParam = (url.searchParams.get("exclude") || "").trim();
+          const exclude = excludeParam ? excludeParam.split(",").map((w) => w.trim().toUpperCase()).filter(Boolean) : [];
 
           if (!topic) {
             res.statusCode = 400;
@@ -41,7 +43,7 @@ function wordsApiPlugin() {
 
           const difficultyCounts = (easy || medium || hard || tricky) ? { easy, medium, hard, tricky } : null;
           const totalCount = difficultyCounts ? (easy + medium + hard + tricky) : 16;
-          const result = await generateTopicWords(topic, { count: totalCount, difficultyCounts });
+          const result = await generateTopicWords(topic, { count: totalCount, difficultyCounts, exclude });
           const payload = Array.isArray(result)
             ? { words: result, fact: "" }
             : { words: result.words || [], fact: result.fact || "" };

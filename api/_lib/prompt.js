@@ -7,32 +7,48 @@ export function buildPrompt(topic, { exclude = [], count = 16, difficultyCounts 
   if (difficultyCounts) {
     const { easy = 0, medium = 0, hard = 0, tricky = 0 } = difficultyCounts;
     difficultyRequirement = `
-You MUST split the words exactly into these difficulty categories:
-- Exactly ${easy} EASY words: short (3-5 letters), common, high-frequency, simple words.
-- Exactly ${medium} MEDIUM words: moderate length (6-7 letters), familiar topic terms.
-- Exactly ${hard} HARD words: longer (8-10 letters), specific terminology or disciplines.
-- Exactly ${tricky} TRICKY words: unusual spelling/consonant blends, unexpected topic vocabulary, or overlapping patterns (6-10 letters).
+Target word length distribution (only if genuine, strictly related words exist for this topic):
+- Aim for up to ${easy} EASY words: short (3-5 letters), simple, common words strictly related to the topic.
+- Aim for up to ${medium} MEDIUM words: moderate length (6-7 letters), familiar topic terms.
+- Aim for up to ${hard} HARD words: longer (8-10 letters), specific names, terms, or vocabulary.
+- Aim for up to ${tricky} TRICKY words: specific, distinctive topic terms (6-10 letters).
 `;
   } else {
     difficultyRequirement = `
-Balance the words nicely: include a mix of short 4-5 letter words, medium 6-7 letter words, and longer 8-10 letter words. Avoid overly simplistic 3-letter words.
+Include a balanced mix of word lengths (4 to 10 letters) that are authentic to this topic.
 `;
   }
 
-  return `You are an expert word-search word curator. For the topic, output exactly ${count} uppercase A-Z words (no spaces, no punctuation, no duplicate words) strongly related to it.
-${difficultyRequirement}
-These puzzles should be engaging and family-friendly: every word must be appropriate, real, correctly spelled, and directly related to the topic. Never use offensive, vulgar, or inappropriate words.
+  return `You are a strict, world-class word-search curator. Your highest rule is 100% AUTHENTIC RELEVANCE to the topic: "${topic}".
 
-Rules:
-- Write multi-word names as one combined word without spaces (e.g., IRONMAN, HIGHJUMP, LONGJUMP, SNOWBOARD).
-- Avoid generic filler words like MAN, SUPER, THING, STUFF, ITEM, PART, GAME, GAMES.
-- Use real, standard dictionary words; do not truncate or invent words.
-- Every word must fit within a 15x15 word search grid (maximum length 12 letters).
-- Output exactly ${count} unique words in total.${exclusion}
+CRITICAL INSTRUCTIONS:
+1. PREFER ICONIC, SPECIFIC & RECOGNIZABLE EXAMPLES:
+   - Always prefer famous, concrete, recognizable entities and terms over generic, vague categories.
+   - For example, if the topic is "Indian Languages" (or any "Languages" topic): output ONLY actual, legitimate language names (e.g. HINDI, TAMIL, TELUGU, BENGALI, MARATHI, GUJARATI, KANNADA, MALAYALAM, PUNJABI, ODIA, ASSAMESE, SANSKRIT, URDU, KONKANI, MAITHILI, NEPALI, SINDHI, MANIPURI, DOGRI, BODO). NEVER output generic cultural words, foods, greetings, or filler words like "NAMASTE", "CURRY", "INDIA", "SPEAK", "WORD", "TALK", "DIALECT".
+   - If the topic is "Monuments": Every single word MUST BE A SPECIFIC FAMOUS WORLD MONUMENT / LANDMARK BY NAME (e.g. TAJMAHAL, COLOSSEUM, STONEHENGE, PYRAMID, SPHINX, PARTHENON, ACROPOLIS, EIFFEL, BIGBEN, PETRA, ALHAMBRA, ANGKORWAT, PENTAGON, LOUVRE, SAGRADA, KREMLIN, MACHUPICCHU, CHICHENITZA).
+     STRICTLY FORBIDDEN:
+     * NEVER output generic architectural or structural nouns like "STATUE", "WALL", "TOWER", "CROSS", "COLONNADE", "COLUMN", "PILLAR", "ARCH", "SHRINE", "TOMB", "DOOR", "GATE", "STONE", "ROCK", "BUILDING", "OBELISK", "STELAE", "CENOTAPH".
+     * NEVER output cities or countries where monuments are located like "PARIS", "ROME", "LONDON", "EGYPT", "INDIA".
+   - If the topic is "Cars": output recognizable components and mechanics (e.g. ENGINE, BRAKE, CLUTCH, CHASSIS, EXHAUST, PISTON, GEARBOX, RADIATOR, STEERING), NOT generic words like "RIDE", "ROAD", "DRIVE", "TRIP".
+   - If the topic is "AI": output actual machine learning concepts (e.g. NEURAL, DATASET, WEIGHTS, EPOCH, TENSOR, GRADIENT, BACKPROP, EMBEDDING, ATTENTION), NOT vague terms like "SMART", "BRAIN", "MIND", "THINK".
+   - If the topic is "Olympics": output actual disciplines, awards, and venues (e.g. MARATHON, JAVELIN, TRIATHLON, VELODROME, PODIUM, ARCHERY, FENCING, GYMNAST), NOT filler words like "GAME", "HYPE", "WAVE", "WIN", "PLAY".
+
+2. EXACT SEMANTIC TARGETING (NO CATEGORY LEAKAGE):
+   - If the topic asks for a specific group (e.g. "Languages", "Rivers", "Scientists", "Planets", "Presidents", "Capitals"): EVERY word must literally BE a member of that category (e.g. every word in "Indian Languages" must literally be a language, not a region, clothing item, or festival).
+   - If you cannot find ${count} genuine, strictly relevant words, return ONLY the genuine words you can find (minimum 8 words). DO NOT pad the list with loose associations or random English words!
+   - Maximum ${count} words.
+
+3. FORMATTING:
+   - Output uppercase A-Z only (no spaces, hyphens, or special characters).
+   - Multi-word names must be concatenated without spaces (e.g. TAJMAHAL, BIGBEN, ANGKORWAT).
+   - Real, standard dictionary or proper noun names only; no typos or truncated words.
+   - Maximum 12 letters each to fit a 15x15 word search grid.
+   - No duplicate words.
+${difficultyRequirement}${exclusion}
 
 Topic: ${topic}
 Return only JSON in this shape: {
   "fact": "A fascinating, little-known, surprising 1-2 sentence fun fact about this topic.",
-  "words": ["WORD1", "WORD2", "... exactly ${count} ..."]
+  "words": ["WORD1", "WORD2", "... strictly related iconic words only ..."]
 }`;
 }

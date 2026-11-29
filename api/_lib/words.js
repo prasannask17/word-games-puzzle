@@ -2,7 +2,7 @@ import { buildPrompt } from "./prompt.js";
 import { isInappropriate } from "./blocklist.js";
 
 const GENERIC = new Set(
-  "thing things stuff people person persons type types kind kinds form forms part parts system systems process processes related various different used using make made new old first last many most some such other large small famous character characters equipment item items style styles service services supply supplies tool tools trait traits feeling feelings accessory accessories cosmetic cosmetics instrument instruments".split(
+  "thing things stuff people person persons type types kind kinds form forms part parts system systems process processes related various different used using make made new old first last many most some such other large small famous character characters equipment item items style styles service services supply supplies tool tools trait traits feeling feelings accessory accessories cosmetic cosmetics instrument instruments wall walls statue statues idol idols door doors gate gates arch arches shrine shrines tomb tombs rock rocks stone stones hill hills mountain mountains place places site sites building buildings tower towers cross crosses colonnade colonnades column columns pillar pillars city cities country countries capital capitals town towns village villages road roads street streets area areas zone zones land lands park parks".split(
     /\s+/,
   ),
 );
@@ -118,6 +118,65 @@ function providerConfigs() {
   }
 
   return providers;
+}
+
+// In-memory cache for word verification to prevent duplicate API lookups
+const wordValidityCache = new Map();
+
+async function isValidWordOrProperNoun(word) {
+  const norm = String(word || "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (!norm || norm.length < 3 || norm.length > 12) return false;
+  if (wordValidityCache.has(norm)) return wordValidityCache.get(norm);
+
+  // Check against Datamuse spelling / dictionary API
+  const url = `https://api.datamuse.com/words?sp=${encodeURIComponent(norm.toLowerCase())}&max=1`;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    if (res.ok) {
+      const data = await res.json();
+      const match = data?.[0]?.word;
+      if (match && match.toUpperCase().replace(/[^A-Z]/g, "") === norm) {
+        wordValidityCache.set(norm, true);
+        return true;
+      }
+    }
+  } catch {
+    // If external validation times out or network is offline, don't block
+    return true;
+  }
+
+  // Also check Wikipedia / Wiktionary API for proper nouns (e.g. TAJMAHAL, EIFFEL, STONEHENGE, ANGKORWAT)
+  try {
+    const wikiUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(norm)}&limit=1&namespace=0&format=json`;
+    const res = await fetch(wikiUrl, { signal: AbortSignal.timeout(3500) });
+    if (res.ok) {
+      const data = await res.json();
+      const title = data?.[1]?.[0];
+      if (title && title.toUpperCase().replace(/[^A-Z]/g, "").includes(norm)) {
+        wordValidityCache.set(norm, true);
+        return true;
+      }
+    }
+  } catch {
+    // Fallback
+    return true;
+  }
+
+  // If both dictionary and proper noun lookups returned a different spelling or empty, reject typo (like PYYRAMID)
+  wordValidityCache.set(norm, false);
+  return false;
+}
+
+async function filterValidWords(words) {
+  const verified = [];
+  for (const w of words) {
+    if (await isValidWordOrProperNoun(w)) {
+      verified.push(w);
+    } else {
+      console.warn(`[words] Dropped misspelled or invalid word: "${w}"`);
+    }
+  }
+  return verified;
 }
 
 function clean(raw) {
@@ -325,10 +384,11 @@ export async function generateTopicWords(topic, options = {}) {
     for (const provider of candidates) {
       try {
         const content = await callModel(prompt, provider);
-        const { words, fact } = extractWordsAndFact(content);
+        const { words: rawWords, fact } = extractWordsAndFact(content);
+        const words = await filterValidWords(rawWords);
         previous = words;
 
-        if (words.length >= count) {
+        if (words.length >= 8) {
           return {
             words: words.slice(0, count),
             fact: fact || "",
@@ -336,7 +396,7 @@ export async function generateTopicWords(topic, options = {}) {
         }
 
         lastError = new Error(
-          `${provider.name} returned only ${words.length} valid words`,
+          `${provider.name} returned only ${words.length} valid words (minimum 8 required)`,
         );
         console.warn(
           `[words] ${provider.name} returned ${words.length}/${count} for "${cleanTopic}"; trying next provider`,

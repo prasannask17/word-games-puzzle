@@ -135,6 +135,64 @@ export function generateWordSearch(topic, words, seed) {
   return { topic, words, grid, placements, seed };
 }
 
+export function replaceWordInPuzzle(puzzle, oldWord, newWord) {
+  // Keep the exact same words list order, swapping only oldWord for newWord
+  const oldWordUpper = oldWord.toUpperCase();
+  const newWordUpper = newWord.toUpperCase();
+  const updatedWords = puzzle.words.map((w) => (w.toUpperCase() === oldWordUpper ? newWordUpper : w));
+
+  // Try to keep existing placements for all unaffected words
+  const survivingPlacements = puzzle.placements.filter((p) => p.word.toUpperCase() !== oldWordUpper);
+  const grid = Array(GRID_SIZE)
+    .fill(null)
+    .map(() => Array(GRID_SIZE).fill(""));
+
+  // Reconstruct grid from the surviving placements
+  for (const p of survivingPlacements) {
+    for (let i = 0; i < p.word.length; i++) {
+      const { r, c } = offsetCell(p.startRow, p.startCol, i, p.direction);
+      grid[r][c] = p.word[i];
+    }
+  }
+
+  // Try to fit only the new replacement word into the existing grid layout
+  const random = seededRandom(puzzle.seed ? puzzle.seed + 101 : Date.now());
+  let placed = false;
+  let attempts = 0;
+  const newPlacements = [...survivingPlacements];
+
+  while (!placed && attempts < 500) {
+    attempts++;
+    const direction = DIRECTIONS[Math.floor(random() * DIRECTIONS.length)];
+    const row = Math.floor(random() * GRID_SIZE);
+    const col = Math.floor(random() * GRID_SIZE);
+    if (canPlace(grid, newWordUpper, row, col, direction)) {
+      placeWord(grid, newWordUpper, row, col, direction, newPlacements);
+      placed = true;
+    }
+  }
+
+  if (placed) {
+    // Fill remaining cells using original puzzle's random background letters where possible
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (grid[r][c] === "") {
+          grid[r][c] = puzzle.grid[r][c] || String.fromCharCode(Math.floor(random() * 26) + 65);
+        }
+      }
+    }
+    return {
+      ...puzzle,
+      words: updatedWords,
+      grid,
+      placements: newPlacements,
+    };
+  }
+
+  // Fallback: If the new word cannot slot into existing empty spaces, regenerate puzzle with the updated word list
+  return generateWordSearch(puzzle.topic, updatedWords, puzzle.seed ? puzzle.seed + 7 : Date.now());
+}
+
 export function validatePuzzle(puzzle) {
   if (
     puzzle.grid.length !== GRID_SIZE ||
