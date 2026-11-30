@@ -198,6 +198,151 @@ function collectStrings(value, out) {
   }
 }
 
+export const SILENT_POOLS = {
+  K: [
+    "KNIGHT", "KNIFE", "KNEE", "KNOT", "KNOCK", "KNACK", "KNUCKLE",
+    "KNEEL", "KNIT", "KNOW", "KNOWN", "KNEAD", "KNAPSACK", "KNOB",
+    "KNOWLEDGE", "KNEW"
+  ],
+  W: [
+    "WRIST", "WRONG", "WRITE", "WRAP", "WREATH", "WRESTLE", "WRINKLE",
+    "WRECK", "WRATH", "WRENCH", "SWORD", "ANSWER", "TWO", "WHOLE"
+  ],
+  B: [
+    "CLIMB", "THUMB", "COMB", "BOMB", "CRUMB", "NUMB", "LAMB",
+    "TOMB", "PLUMBER", "LIMB", "DUMB", "WOMB", "DEBT", "DOUBT", "SUBTLE"
+  ],
+  L: [
+    "CALM", "PALM", "HALF", "CALF", "SALMON", "TALK", "WALK",
+    "CHALK", "YOLK", "COULD", "WOULD", "SHOULD", "BALM"
+  ],
+  G: [
+    "GNOME", "GNAT", "GNAW", "SIGN", "DESIGN", "RESIGN", "ALIGN",
+    "FOREIGN", "CAMPAIGN", "REIGN", "ASSIGN"
+  ],
+  H: [
+    "HONOR", "HONEST", "HOUR", "HEIR", "GHOST", "RHYME", "ECHO",
+    "RHYTHM", "SCHOOL", "CHAOS", "ANCHOR", "VEHICLE"
+  ],
+  T: [
+    "CASTLE", "WHISTLE", "LISTEN", "FASTEN", "RUSTLE", "MATCH",
+    "WATCH", "BUTCHER", "BALLET", "CHRISTMAS", "MORTGAGE", "HUSTLE"
+  ],
+  P: [
+    "PSYCHOLOGY", "PNEUMONIA", "PSALM", "RECEIPT", "CORPS", "COUP"
+  ]
+};
+
+export const DOUBLE_O_POOL = [
+  "MOON", "SPOON", "BALLOON", "ROOSTER", "BAMBOO", "NOODLE", "BOOT",
+  "ROOT", "SMOOTH", "IGLOO", "SCOOP", "GOOSE", "WOOD", "TOOTH",
+  "BROOM", "BLOOM", "FLOOD", "SCHOOL", "BOOK", "COOK", "LOOK", "ZOOM"
+];
+
+export function getSilentLetter(word) {
+  const w = String(word || "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (!w) return null;
+  // K: almost strictly kn followed by vowel
+  if (/^KN[AEIOUY]/.test(w)) return "K";
+  // W: strictly wr- or specific words where w is silent
+  if (/^WR/.test(w) || ["SWORD", "ANSWER", "TWO", "WHOLE", "WHO", "WHOSE", "WHOM"].includes(w)) return "W";
+  // B: ending in -mb or -bt
+  if (/(?:MB(?:$|ER|ING|S)|BT)/.test(w)) return "B";
+  // L: -alm, -alf, -alk, -olk, -ould, salmon
+  if (/(?:ALM|ALF|ALK|OLK|OULD)/.test(w) || w === "SALMON") return "L";
+  // G: gn- prefix or -gn suffix
+  if (/^GN/.test(w) || /GN(?:$|ED|ING|S)/.test(w)) return "G";
+  // H: silent initial h or rh- or specific words
+  if (/^(?:HONOR|HONEST|HOUR|HEIR)/.test(w) || /^RH/.test(w) || ["GHOST", "ECHO", "SCHOOL", "CHAOS", "ANCHOR", "VEHICLE", "CHEMIST", "RHYME", "RHYTHM"].includes(w)) return "H";
+  // T: -stle, -sten, or specific words
+  if (/(?:STLE|STEN)/.test(w) || ["MATCH", "WATCH", "CATCH", "BUTCHER", "BALLET", "CHRISTMAS", "MORTGAGE", "WRESTLE", "HUSTLE", "SOFTEN"].includes(w)) return "T";
+  // P: ps-, pn-, or receipt/corps
+  if (/^(?:PS|PN)/.test(w) || ["RECEIPT", "CORPS", "COUP"].includes(w)) return "P";
+  return null;
+}
+
+export function validateAndBalanceTopicWords(words, topic, targetCount = 16, exclude = []) {
+  const t = String(topic || "").toLowerCase();
+
+  // 1. Silent Letters topic check
+  if (t.includes("silent")) {
+    const lettersMatch = topic.match(/\(([A-Za-z,\s]+)\)/);
+    let targetLetters = lettersMatch
+      ? lettersMatch[1].split(/[,/ ]+/).map((l) => l.trim().toUpperCase()).filter(Boolean)
+      : [];
+
+    if (!targetLetters.length) {
+      for (const k of Object.keys(SILENT_POOLS)) {
+        if (new RegExp(`\\b${k}\\b`, "i").test(topic)) {
+          targetLetters.push(k);
+        }
+      }
+    }
+
+    if (!targetLetters.length) {
+      targetLetters = ["K", "W", "B"];
+    }
+
+    const validWords = [];
+    const seen = new Set();
+    const exSet = new Set((exclude || []).map((w) => String(w).toUpperCase().trim()));
+
+    for (const w of words) {
+      const norm = String(w).toUpperCase().trim();
+      const detected = getSilentLetter(norm);
+      if (detected && targetLetters.includes(detected) && !seen.has(norm) && !exSet.has(norm)) {
+        seen.add(norm);
+        validWords.push(norm);
+      } else {
+        console.warn(`[words] Dropped non-compliant word for silent ${targetLetters.join("/")}: "${norm}" (detected: ${detected || "none/pronounced"})`);
+      }
+    }
+
+    // Round-robin top-up across target letters from verified pool
+    let letterIndex = 0;
+    while (validWords.length < targetCount) {
+      const letter = targetLetters[letterIndex % targetLetters.length];
+      const pool = SILENT_POOLS[letter] || [];
+      const candidate = pool.find((item) => !seen.has(item) && !exSet.has(item));
+      if (candidate) {
+        seen.add(candidate);
+        validWords.push(candidate);
+      }
+      letterIndex++;
+      if (letterIndex > targetLetters.length * 60) break;
+    }
+
+    return validWords;
+  }
+
+  // 2. Double Letters / Double O check
+  if (t.includes("double o") || (t.includes("double") && t.includes("o"))) {
+    const validWords = [];
+    const seen = new Set();
+    const exSet = new Set((exclude || []).map((w) => String(w).toUpperCase().trim()));
+
+    for (const w of words) {
+      const norm = String(w).toUpperCase().trim();
+      if (norm.includes("OO") && !seen.has(norm) && !exSet.has(norm)) {
+        seen.add(norm);
+        validWords.push(norm);
+      }
+    }
+
+    for (const item of DOUBLE_O_POOL) {
+      if (validWords.length >= targetCount) break;
+      if (!seen.has(item) && !exSet.has(item)) {
+        seen.add(item);
+        validWords.push(item);
+      }
+    }
+
+    return validWords;
+  }
+
+  return words;
+}
+
 export function formatSingleFact(rawFact) {
   if (!rawFact || typeof rawFact !== "string") return "";
   let text = rawFact.trim().replace(/[\r\n]+/g, " ");
@@ -409,20 +554,21 @@ export async function generateTopicWords(topic, options = {}) {
         const content = await callModel(prompt, provider);
         const { words: rawWords, fact } = extractWordsAndFact(content);
         const words = await filterValidWords(rawWords);
-        previous = words;
+        const balanced = validateAndBalanceTopicWords(words, cleanTopic, count, exclude);
+        previous = balanced;
 
-        if (words.length >= 8) {
+        if (balanced.length >= 8) {
           return {
-            words: words.slice(0, count),
+            words: balanced.slice(0, count),
             fact: fact || "",
           };
         }
 
         lastError = new Error(
-          `${provider.name} returned only ${words.length} valid words (minimum 8 required)`,
+          `${provider.name} returned only ${balanced.length} valid words (minimum 8 required)`,
         );
         console.warn(
-          `[words] ${provider.name} returned ${words.length}/${count} for "${cleanTopic}"; trying next provider`,
+          `[words] ${provider.name} returned ${balanced.length}/${count} for "${cleanTopic}"; trying next provider`,
         );
       } catch (err) {
         lastError = err;

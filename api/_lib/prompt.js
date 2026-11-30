@@ -1,7 +1,57 @@
+export function getTopicSpecificRules(topic) {
+  const t = topic.toLowerCase();
+  const rules = [];
+
+  if (t.includes("silent")) {
+    const lettersMatch = topic.match(/\(([A-Za-z,\s]+)\)/);
+    const letters = lettersMatch
+      ? lettersMatch[1].split(/[,/ ]+/).map((l) => l.trim().toUpperCase()).filter(Boolean)
+      : [];
+
+    const lettersStr = letters.length ? letters.join(", ") : "designated letters";
+
+    rules.push(`
+CRITICAL LINGUISTIC RULE - SILENT LETTERS (${lettersStr}):
+- Every single word MUST contain an UNPRONOUNCED, SILENT letter (${lettersStr}).
+- PHONETIC ACCURACY IS MANDATORY:
+  * For Silent K: The 'K' must be completely unpronounced and silent (e.g. KNIGHT, KNIFE, KNOT, KNEE, KNOCK, KNACK, KNUCKLE, KNEEL, KNIT, KNOW, KNEAD, KNAPSACK).
+  * For Silent W: The 'W' must be completely unpronounced and silent (e.g. WRIST, WRONG, WRITE, WRAP, WREATH, WRESTLE, WRINKLE, WRECK, WRATH, WRENCH, SWORD, ANSWER, TWO).
+  * For Silent B: The 'B' must be completely unpronounced and silent (e.g. CLIMB, THUMB, COMB, BOMB, CRUMB, DEBT, DOUBT, SUBTLE, NUMB, LAMB, TOMB, PLUMBER, LIMB).
+  * For Silent L: The 'L' must be silent (e.g. CALM, PALM, HALF, CALF, SALMON, TALK, WALK, CHALK, YOLK, COULD, WOULD).
+  * For Silent G: The 'G' must be silent (e.g. GNOME, GNAT, GNAW, SIGN, DESIGN, RESIGN, ALIGN, FOREIGN).
+  * For Silent H: The 'H' must be silent (e.g. HONOR, HONEST, HOUR, HEIR, GHOST, RHYME, ECHO).
+  * For Silent T: The 'T' must be silent (e.g. CASTLE, WHISTLE, LISTEN, FASTEN, RUSTLE, MATCH).
+- ABSOLUTELY FORBIDDEN:
+  * NEVER output words where the letter is actually pronounced! (e.g. In BIRD, BATH, BITE, BONE, BOOK, BREAD the 'B' is fully pronounced—FORBIDDEN! In WORM, WATER, WIND, WORK the 'W' is fully pronounced—FORBIDDEN!).
+  * NEVER output words with other silent letters not requested (e.g. do NOT output HONOR, HONEY, or THOUGHT if K, W, B are requested).
+  * Distribute your words evenly across ALL specified letters (${lettersStr})!
+`);
+  }
+
+  if (t.includes("double") || t.includes("2 vowel") || t.includes("double o")) {
+    rules.push(`
+CRITICAL LINGUISTIC RULE - DOUBLE LETTERS:
+- Every single word MUST contain the exact consecutive repeated letter specified by the topic.
+- For example, if "Double O": every word MUST contain consecutive "OO" (e.g. MOON, SPOON, BALLOON, ROOSTER, BAMBOO, NOODLE, BOOT, ROOT, SMOOTH, IGLOO, SCOOP, GOOSE, WOOD, TOOTH, BROOM).
+`);
+  }
+
+  if (t.includes("compound")) {
+    rules.push(`
+CRITICAL LINGUISTIC RULE - COMPOUND WORDS:
+- Every single word MUST be a true closed compound word formed by joining two distinct standalone English words (e.g. SUNFLOWER, PANCAKE, BUTTERFLY, RAINBOW, FOOTBALL, CUPCAKE, BACKPACK, JELLYFISH, FIREFLY, WATERMELON, SNOWMAN).
+`);
+  }
+
+  return rules.join("\n");
+}
+
 export function buildPrompt(topic, { exclude = [], count = 16, difficultyCounts = null, ageCategory = null } = {}) {
   const exclusion = exclude.length
     ? `\nDo not use any of these words: ${exclude.join(", ")}.`
     : "";
+
+  const specificRules = getTopicSpecificRules(topic);
 
   let ageGuideline = "";
   if (ageCategory) {
@@ -43,6 +93,7 @@ Include a balanced mix of word lengths (4 to 10 letters) that are authentic to t
 
   return `You are a strict, world-class word-search curator. Your highest rule is 100% AUTHENTIC RELEVANCE to the topic: "${topic}".
 ${ageGuideline}
+${specificRules}
 CRITICAL INSTRUCTIONS:
 1. STRICT TOPIC RELEVANCE & ZERO TOLERANCE FOR OFF-TOPIC WORDS:
    - Every single word MUST be 100% directly and authentically related to "${topic}".
