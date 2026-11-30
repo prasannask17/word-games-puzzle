@@ -2,10 +2,13 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function generateWords(topic, { retries = 2, difficultyCounts = null, exclude = [] } = {}) {
+export async function generateWords(topic, { retries = 2, difficultyCounts = null, ageCategory = null, exclude = [] } = {}) {
   let lastError;
 
   const params = new URLSearchParams({ topic });
+  if (ageCategory) {
+    params.set("ageCategory", ageCategory);
+  }
   if (difficultyCounts) {
     if (difficultyCounts.easy !== undefined) params.set("easy", difficultyCounts.easy);
     if (difficultyCounts.medium !== undefined) params.set("medium", difficultyCounts.medium);

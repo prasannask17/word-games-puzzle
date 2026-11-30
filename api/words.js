@@ -10,6 +10,7 @@ export default async function handler(req, res) {
   const medium = parseInt(req.query?.medium || url.searchParams.get("medium") || "0", 10);
   const hard = parseInt(req.query?.hard || url.searchParams.get("hard") || "0", 10);
   const tricky = parseInt(req.query?.tricky || url.searchParams.get("tricky") || "0", 10);
+  const ageCategory = (req.query?.ageCategory || url.searchParams.get("ageCategory") || "").trim();
   const excludeParam = (req.query?.exclude || url.searchParams.get("exclude") || "").trim();
   const exclude = excludeParam ? excludeParam.split(",").map((w) => w.trim().toUpperCase()).filter(Boolean) : [];
 
@@ -20,7 +21,7 @@ export default async function handler(req, res) {
 
   const difficultyCounts = (easy || medium || hard || tricky) ? { easy, medium, hard, tricky } : null;
   const totalCount = difficultyCounts ? (easy + medium + hard + tricky) : 16;
-  const key = `${topic.toLowerCase()}:${easy}_${medium}_${hard}_${tricky}:${exclude.sort().join(",")}`;
+  const key = `${topic.toLowerCase()}:${easy}_${medium}_${hard}_${tricky}:${ageCategory}:${exclude.sort().join(",")}`;
   const isNoCache = req.query?.nocache === "1" || url.searchParams.get("nocache") === "1" || exclude.length > 0;
   const cached = isNoCache ? null : cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const result = await generateTopicWords(topic, { count: totalCount, difficultyCounts, exclude });
+    const result = await generateTopicWords(topic, { count: totalCount, difficultyCounts, ageCategory, exclude });
     const payload = Array.isArray(result)
       ? { words: result, fact: "" }
       : { words: result.words || [], fact: result.fact || "" };

@@ -108,7 +108,7 @@ export function generateWordSearch(topic, words, seed) {
   for (const word of sorted) {
     let placed = false;
     let attempts = 0;
-    while (!placed && attempts < 200) {
+    while (!placed && attempts < 500) {
       attempts++;
       const direction = DIRECTIONS[Math.floor(random() * DIRECTIONS.length)];
       const row = Math.floor(random() * GRID_SIZE);
@@ -118,6 +118,22 @@ export function generateWordSearch(topic, words, seed) {
         placed = true;
       }
     }
+
+    // If random attempts didn't find a spot, do a systematic scan over all possible positions & directions
+    if (!placed) {
+      outer: for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          for (const direction of DIRECTIONS) {
+            if (canPlace(grid, word, r, c, direction)) {
+              placeWord(grid, word, r, c, direction, placements);
+              placed = true;
+              break outer;
+            }
+          }
+        }
+      }
+    }
+
     if (!placed) {
       throw new Error(`Failed to place word: ${word}`);
     }
@@ -195,10 +211,14 @@ export function replaceWordInPuzzle(puzzle, oldWord, newWord) {
 
 export function validatePuzzle(puzzle) {
   if (
+    !puzzle ||
+    !Array.isArray(puzzle.grid) ||
     puzzle.grid.length !== GRID_SIZE ||
-    puzzle.grid.some((row) => row.length !== GRID_SIZE) ||
-    puzzle.words.length < 15 ||
-    puzzle.words.length > 16 ||
+    puzzle.grid.some((row) => !Array.isArray(row) || row.length !== GRID_SIZE) ||
+    !Array.isArray(puzzle.words) ||
+    puzzle.words.length < 8 ||
+    puzzle.words.length > 20 ||
+    !Array.isArray(puzzle.placements) ||
     puzzle.placements.length !== puzzle.words.length
   ) {
     return false;

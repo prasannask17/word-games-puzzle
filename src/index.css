@@ -501,7 +501,7 @@ button:disabled {
   width: 140mm;
   height: 210mm;
   background: #fff;
-  padding: 12mm 12mm 8mm 20mm; /* 20mm left gutter for book binding */
+  padding: 12mm 14mm 8mm 14mm;
   position: relative;
   box-shadow: 0 4px 15px #0000001a;
   display: flex;
@@ -510,11 +510,11 @@ button:disabled {
   box-sizing: border-box;
 }
 .puzzle-page {
-  padding: 12mm 12mm 8mm 20mm;
+  padding: 12mm 14mm 8mm 14mm;
 }
 .puzzle-page .page-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 4mm;
   padding-bottom: 2mm;
@@ -524,32 +524,32 @@ button:disabled {
 }
 .header-left {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
 }
 .puzzle-label {
   font-family: Inter, sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
+  line-height: 1.2;
 }
 .header-right {
   flex: 1;
   text-align: right;
   display: flex;
   justify-content: flex-end;
-  align-items: baseline;
+  align-items: center;
 }
 .topic-title {
-  font-family:
-    Playfair Display,
-    serif;
-  font-size: 19px;
+  font-family: Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 1.5px;
-  margin-bottom: 2px;
-  line-height: 1.1;
+  letter-spacing: 0.5px;
+  margin: 0;
+  line-height: 1.2;
   text-align: right;
 }
 .subtitle {
@@ -564,7 +564,7 @@ button:disabled {
   flex-direction: column;
   gap: 1.2mm;
   margin-top: 1mm;
-  margin-bottom: 4.5mm;
+  margin-bottom: 4mm;
   padding: 2mm 3.5mm;
   background: #ffffff;
   border-left: 2.5px solid #000000;
@@ -575,7 +575,7 @@ button:disabled {
 
 .fact-badge {
   font-family: Inter, sans-serif;
-  font-size: 7.5px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -584,9 +584,9 @@ button:disabled {
 
 .fact-text {
   font-family: Inter, sans-serif;
-  font-size: 8.5px;
-  line-height: 1.35;
-  color: #222;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #111;
   font-style: italic;
   margin: 0;
 }
@@ -712,56 +712,42 @@ button:disabled {
   letter-spacing: 1px;
 }
 .solution-page {
-  padding: 14mm 12mm 12mm 20mm;
+  padding: 8mm 7mm 7mm 7mm;
   overflow: hidden;
   background: #ffffff;
 }
 .solutions-header {
   text-align: center;
-  margin-top: 3mm;
-  margin-bottom: 7mm;
-  padding-bottom: 2mm;
+  margin-top: 0;
+  margin-bottom: 3.5mm;
+  padding-bottom: 1.5mm;
   border-bottom: 1.5px solid #000;
+  width: 100%;
 }
 .solutions-page-title {
-  font-family:
-    Playfair Display,
-    serif;
-  font-size: 14px;
-  letter-spacing: 3px;
+  font-family: Inter, sans-serif;
+  font-size: 15px;
+  letter-spacing: 2px;
   text-transform: uppercase;
   font-weight: 700;
 }
 .solution-page .solutions-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  column-gap: 6mm;
-  row-gap: 7mm;
+  grid-template-columns: repeat(2, 61.5mm);
+  grid-template-rows: repeat(2, auto);
+  column-gap: 3mm;
+  row-gap: 18mm;
   width: 100%;
   flex: 1;
-  align-items: center;
-  justify-items: center;
-  margin-top: 2mm;
+  align-content: center;
+  justify-content: center;
+  margin-top: 0;
 }
 .solution-container {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
-}
-.solution-topic {
-  font-family:
-    Playfair Display,
-    serif;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  text-align: center;
-  letter-spacing: 0.8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: 61.5mm;
 }
 .solution-header {
   display: flex;
@@ -772,28 +758,39 @@ button:disabled {
 }
 .solution-page-ref {
   font-family: Inter, sans-serif;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #000;
   text-align: center;
   letter-spacing: 0.5px;
 }
 .solution-grid-wrapper {
-  width: 51mm;
-  height: 51mm;
+  width: 61.5mm;
+  height: 61.5mm;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .solution-grid {
-  width: 51mm;
-  height: 51mm;
+  width: 61.5mm;
+  height: 61.5mm;
+  border: 1.5px solid #000000 !important;
+  box-shadow: none !important;
+  background: #ffffff;
+}
+.solution-grid .puzzle-row {
+  border: none !important;
+  background: transparent;
 }
 .solution-grid .puzzle-cell {
-  width: 3.4mm;
-  height: 3.4mm;
-  font-size: 6.8px;
+  width: 4.1mm;
+  height: 4.1mm;
+  font-size: 10.5px;
   font-weight: 700;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent;
+  color: #000;
 }
 .solution-overlay {
   position: absolute;
@@ -808,6 +805,152 @@ button:disabled {
   stroke-width: 0.8;
   stroke-linecap: round;
   opacity: 0.5;
+}
+
+/* Hidden Word Search Components */
+.hidden-search-container {
+  margin-top: 2mm;
+  margin-bottom: 4mm;
+  padding: 4mm 5mm;
+  border: 1.5px dashed #000;
+  background: #fbfbfb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5mm;
+}
+
+.hidden-mystery-badge {
+  display: inline-block;
+  background: #000;
+  color: #fff;
+  font-family: Inter, sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 1.5px 6px;
+  border-radius: 2px;
+}
+
+.hidden-mystery-text {
+  font-family: Inter, sans-serif;
+  font-size: 8.5px;
+  color: #222;
+  font-weight: 500;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.hidden-mystery-meta {
+  display: flex;
+  justify-content: center;
+  gap: 6mm;
+  font-family: Inter, sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #000;
+  margin-top: 1mm;
+  text-transform: uppercase;
+}
+
+/* Age Category Selector Controls */
+.age-category-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.85rem;
+}
+
+.age-category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.age-category-header label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #0f172a;
+}
+
+.age-category-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #000;
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.age-category-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.age-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0.65rem 0.4rem;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.age-card:hover:not(:disabled) {
+  border-color: #000;
+  transform: translateY(-1px);
+}
+
+.age-card.active {
+  border-color: #000;
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.age-card .age-emoji {
+  font-size: 1.25rem;
+  margin-bottom: 0.2rem;
+}
+
+.age-card .age-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.age-card .age-sub {
+  font-size: 0.68rem;
+  color: #64748b;
+  margin-top: 0.2rem;
+}
+
+.age-card.active .age-sub {
+  color: #94a3b8;
+}
+
+.age-desc-hint {
+  font-size: 0.75rem;
+  color: #475569;
+  line-height: 1.35;
+  background: #ffffff;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
 }
 .sudoku-controls {
   display: flex;
@@ -841,10 +984,26 @@ button:disabled {
   border-color: #000;
 }
 .sudoku-page {
-  padding: 14mm 15mm;
+  padding: 12mm 14mm 8mm 14mm;
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+.sudoku-page-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 6mm;
+  padding-bottom: 2.5mm;
+  border-bottom: 1.5px solid #000;
+}
+.sudoku-page-header .puzzle-label {
+  font-family: Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.5px;
 }
 .sudoku-container {
   display: flex;
@@ -892,29 +1051,29 @@ button:disabled {
   border-bottom: 2px solid #000 !important;
 }
 .sudoku-solution-wrapper {
-  width: 51mm;
-  height: 51mm;
+  width: 61.5mm;
+  height: 61.5mm;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .sudoku-grid-compact {
-  width: 51mm;
-  height: 51mm;
+  width: 61.5mm;
+  height: 61.5mm;
   border: 1.5px solid #000;
 }
 .sudoku-grid-compact .sudoku-row {
   display: flex;
-  height: 5.66mm;
+  height: 6.83mm;
 }
 .sudoku-grid-compact .sudoku-cell {
-  width: 5.66mm;
-  height: 5.66mm;
+  width: 6.83mm;
+  height: 6.83mm;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: Inter, sans-serif;
-  font-size: 9px;
+  font-size: 11.5px;
   font-weight: 700;
   border-right: 0.5px solid #ccc;
   border-bottom: 0.5px solid #ccc;

@@ -198,6 +198,27 @@ function collectStrings(value, out) {
   }
 }
 
+export function formatSingleFact(rawFact) {
+  if (!rawFact || typeof rawFact !== "string") return "";
+  let text = rawFact.trim().replace(/[\r\n]+/g, " ");
+  text = text.replace(/^["'`]|["'`]$/g, "").trim();
+  text = text.replace(/^(?:did you know\??\s*:?\s*|fact\s*[0-9]*\s*:?\s*|[0-9]+[.)]\s*)/i, "").trim();
+
+  // If there are multiple sentences separated by punctuation and space, take strictly the first sentence
+  const parts = text.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  if (parts.length > 1 && parts[0].length >= 25) {
+    return parts[0].trim();
+  }
+
+  // Fallback to first punctuation boundary if length is sufficient
+  const firstSentence = text.match(/^([^.!?]+[.!?])/);
+  if (firstSentence && firstSentence[1] && firstSentence[1].trim().length >= 25) {
+    return firstSentence[1].trim();
+  }
+
+  return text;
+}
+
 function extractWordsAndFact(content) {
   let text = String(content || "").trim();
   text = text.replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
@@ -216,7 +237,7 @@ function extractWordsAndFact(content) {
       const parsed = JSON.parse(candidate);
       let fact = "";
       if (parsed && typeof parsed === "object" && typeof parsed.fact === "string") {
-        fact = parsed.fact.trim();
+        fact = formatSingleFact(parsed.fact);
       }
       const strings = [];
       if (parsed && Array.isArray(parsed.words)) {
@@ -353,6 +374,7 @@ export async function generateTopicWords(topic, options = {}) {
   const count = options.count || 16;
   const exclude = options.exclude || [];
   const difficultyCounts = options.difficultyCounts || null;
+  const ageCategory = options.ageCategory || null;
   const cleanTopic = String(topic || "").trim();
   if (!cleanTopic) throw new Error("Topic is required");
 
@@ -367,8 +389,9 @@ export async function generateTopicWords(topic, options = {}) {
   let lastError;
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    const promptCount = Math.max(count, 18);
     const prompt =
-      buildPrompt(cleanTopic, { exclude, count, difficultyCounts }) +
+      buildPrompt(cleanTopic, { exclude, count: promptCount, difficultyCounts, ageCategory }) +
       (attempt > 1 ? mixHint(previous) : "");
 
     const available = providers.filter(

@@ -11,22 +11,78 @@ import {
 import { generateSudoku } from "./lib/sudoku.js";
 
 const HISTORY_STORAGE_KEY = "ws_puzzle_book_history_v1";
+const HIDDEN_HISTORY_STORAGE_KEY = "ws_hidden_puzzle_history_v1";
 
-function loadSavedHistory() {
+function loadSavedHistory(key = HISTORY_STORAGE_KEY) {
   try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-function saveHistoryToStorage(historyList) {
+function saveHistoryToStorage(historyList, key = HISTORY_STORAGE_KEY) {
   try {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyList));
+    localStorage.setItem(key, JSON.stringify(historyList));
   } catch (err) {
     console.error("Failed to save history to localStorage", err);
   }
+}
+
+export function parseTopicsList(input) {
+  if (!input) return [];
+  const lines = String(input).split("\n");
+  const topics = [];
+
+  for (const line of lines) {
+    let current = "";
+    let parenDepth = 0;
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === "(" || char === "[" || char === "{") {
+        parenDepth++;
+        current += char;
+      } else if (char === ")" || char === "]" || char === "}") {
+        parenDepth = Math.max(0, parenDepth - 1);
+        current += char;
+      } else if (char === "," && parenDepth === 0) {
+        const trimmed = current.trim();
+        if (trimmed) topics.push(trimmed);
+        current = "";
+      } else {
+        current += char;
+      }
+    }
+    const trimmed = current.trim();
+    if (trimmed) topics.push(trimmed);
+  }
+
+  // Strip leading list numbering or letters like "1.", "1)", "A.", "A)", "- ", "* "
+  return topics
+    .map((t) => t.replace(/^(?:[0-9]+|[A-Za-z])[.)]\s*|^[-*•]\s*/, "").trim())
+    .filter((t) => t.length > 0);
+}
+
+export function formatSingleFact(rawFact) {
+  if (!rawFact || typeof rawFact !== "string") return "";
+  let text = rawFact.trim().replace(/[\r\n]+/g, " ");
+  text = text.replace(/^["'`]|["'`]$/g, "").trim();
+  text = text.replace(/^(?:did you know\??\s*:?\s*|fact\s*[0-9]*\s*:?\s*|[0-9]+[.)]\s*)/i, "").trim();
+
+  // If there are multiple sentences separated by punctuation and space, take strictly the first sentence
+  const parts = text.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  if (parts.length > 1 && parts[0].length >= 25) {
+    return parts[0].trim();
+  }
+
+  // Fallback to first punctuation boundary if length is sufficient
+  const firstSentence = text.match(/^([^.!?]+[.!?])/);
+  if (firstSentence && firstSentence[1] && firstSentence[1].trim().length >= 25) {
+    return firstSentence[1].trim();
+  }
+
+  return text;
 }
 
 function HistoryModal({
@@ -481,6 +537,61 @@ function WordList({ words, onDeleteWord, disabled }) {
   );
 }
 
+function AgeCategorySelector({ selectedAge, onSelect, disabled }) {
+  const CATEGORIES = [
+    {
+      id: "8-10",
+      label: "8–10 Yrs",
+      sub: "Kids / Beginner",
+      desc: "Familiar words, simple spelling, 4–7 letters",
+      icon: "🧒",
+    },
+    {
+      id: "11-13",
+      label: "11–13 Yrs",
+      sub: "Middle / Intermediate",
+      desc: "Moderate vocabulary, 5–9 letters",
+      icon: "🧑",
+    },
+    {
+      id: "14-16",
+      label: "14–16 Yrs",
+      sub: "Teens / Advanced",
+      desc: "Challenging & tricky terms, 6–12 letters",
+      icon: "🎓",
+    },
+  ];
+
+  const current = CATEGORIES.find((c) => c.id === selectedAge) || CATEGORIES[1];
+
+  return (
+    <div className="age-category-controls">
+      <div className="age-category-header">
+        <label>Difficulty by Age Group (8–16 yrs)</label>
+        <span className="age-category-badge">{current.label}</span>
+      </div>
+      <div className="age-category-cards">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            className={`age-card ${selectedAge === cat.id ? "active" : ""}`}
+            onClick={() => onSelect(cat.id)}
+            disabled={disabled}
+          >
+            <span className="age-emoji">{cat.icon}</span>
+            <strong className="age-title">{cat.label}</strong>
+            <small className="age-sub">{cat.sub}</small>
+          </button>
+        ))}
+      </div>
+      <div className="age-desc-hint">
+        💡 <strong>{current.label} ({current.sub}):</strong> {current.desc}. Strictly on-topic.
+      </div>
+    </div>
+  );
+}
+
 function PuzzlePage({
   puzzle,
   pageNumber,
@@ -489,13 +600,32 @@ function PuzzlePage({
   onRegenerate,
   onDeleteWord,
   disabled,
+  isHidden,
 }) {
+  const isHiddenMode = Boolean(isHidden || puzzle.isHidden);
+
   return (
     <div className="page-wrapper">
       {(onDelete || onRegenerate) && (
         <div className="puzzle-action-bar no-print">
           <span className="puzzle-action-title">
             Page {pageNumber}: <strong>{puzzle.topic}</strong>
+            {isHiddenMode && (
+              <span
+                style={{
+                  marginLeft: 8,
+                  fontSize: "0.72rem",
+                  background: "#000",
+                  color: "#fff",
+                  padding: "2px 6px",
+                  borderRadius: 3,
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                }}
+              >
+                Hidden ({puzzle.ageCategory ? `${puzzle.ageCategory} yrs` : "No Word List"})
+              </span>
+            )}
           </span>
           <div className="puzzle-action-btns">
             <button
@@ -533,19 +663,32 @@ function PuzzlePage({
         {puzzle.fact && (
           <div className="puzzle-fact-container">
             <span className="fact-badge">DID YOU KNOW?</span>
-            <p className="fact-text">{puzzle.fact}</p>
+            <p className="fact-text">{formatSingleFact(puzzle.fact)}</p>
           </div>
         )}
         <div className="grid-container">
           <PuzzleGrid puzzle={puzzle} />
         </div>
-        <div className="word-list-container">
-          <WordList
-            words={puzzle.words}
-            onDeleteWord={onDeleteWord}
-            disabled={disabled}
-          />
-        </div>
+        {isHiddenMode ? (
+          <div className="hidden-search-container">
+            <span className="hidden-mystery-badge">HIDDEN WORD SEARCH</span>
+            <p className="hidden-mystery-text">
+              Find the hidden words related to <strong>{puzzle.topic}</strong> in the puzzle grid! (No word list provided)
+            </p>
+            <div className="hidden-mystery-meta">
+              <span>🎯 {puzzle.words?.length || 16} Mystery Words</span>
+              {puzzle.ageCategory && <span>🧒 Ages {puzzle.ageCategory} Yrs</span>}
+            </div>
+          </div>
+        ) : (
+          <div className="word-list-container">
+            <WordList
+              words={puzzle.words}
+              onDeleteWord={onDeleteWord}
+              disabled={disabled}
+            />
+          </div>
+        )}
         <div className="page-footer">{pageNumber}</div>
       </div>
     </div>
@@ -592,14 +735,14 @@ function WordSolution({ puzzle, puzzleIndex }) {
                 <rect
                   key={`rect-${index}`}
                   x={cx - length / 2}
-                  y={cy - 0.4}
+                  y={cy - 0.44}
                   width={length}
-                  height={0.8}
-                  rx={0.4}
-                  ry={0.4}
+                  height={0.88}
+                  rx={0.44}
+                  ry={0.44}
                   fill="none"
                   stroke="#000"
-                  strokeWidth="0.08"
+                  strokeWidth="0.09"
                   transform={`rotate(${angle} ${cx} ${cy})`}
                 />
               );
@@ -717,6 +860,7 @@ function WordPreview({
   onRegeneratePuzzle,
   onDeleteWord,
   disabled,
+  isHidden,
 }) {
   if (puzzles.length === 0) return null;
 
@@ -737,6 +881,7 @@ function WordPreview({
             onRegenerate={() => onRegeneratePuzzle(index)}
             onDeleteWord={(word) => onDeleteWord(index, word)}
             disabled={disabled}
+            isHidden={isHidden || puzzle.isHidden}
           />
         ))}
         {solutionPages.map((page, index) => (
@@ -874,13 +1019,8 @@ function SudokuGrid({ grid, size = "normal" }) {
 function SudokuPage({ puzzle, pageNumber }) {
   return (
     <div className="page sudoku-page">
-      <div className="page-header">
-        <div className="header-left">
-          <span className="puzzle-label">#{puzzle.id}</span>
-        </div>
-        <div className="header-right">
-          <h1 className="topic-title">{puzzle.title}</h1>
-        </div>
+      <div className="page-header sudoku-page-header">
+        <span className="puzzle-label">#{puzzle.id}</span>
       </div>
       <div className="sudoku-container">
         <SudokuGrid grid={puzzle.puzzleGrid} size="normal" />
@@ -950,6 +1090,17 @@ function SudokuPreview({ puzzles }) {
   );
 }
 
+function getAgeDifficultyCounts(ageCategory) {
+  if (ageCategory === "8-10") {
+    return { easy: 7, medium: 6, hard: 3, tricky: 0 };
+  }
+  if (ageCategory === "14-16") {
+    return { easy: 1, medium: 4, hard: 7, tricky: 4 };
+  }
+  // Default: 11-13
+  return { easy: 4, medium: 6, hard: 4, tricky: 2 };
+}
+
 export default function App() {
   const [tab, setTab] = useState("words");
 
@@ -964,6 +1115,20 @@ export default function App() {
   const [status, setStatus] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState(null);
+
+  // Hidden Word Search State
+  const [hiddenTopics, setHiddenTopics] = useState("");
+  const [hiddenPuzzles, setHiddenPuzzles] = useState([]);
+  const [hiddenAgeCategory, setHiddenAgeCategory] = useState("11-13");
+  const [hiddenStatus, setHiddenStatus] = useState("");
+  const [hiddenIsGenerating, setHiddenIsGenerating] = useState(false);
+  const [hiddenError, setHiddenError] = useState(null);
+  const [hiddenHistory, setHiddenHistory] = useState(() =>
+    loadSavedHistory(HIDDEN_HISTORY_STORAGE_KEY),
+  );
+  const [showHiddenHistoryModal, setShowHiddenHistoryModal] = useState(false);
+  const [activeHiddenModalPuzzleIndex, setActiveHiddenModalPuzzleIndex] = useState(null);
+  const [isReplacingHiddenPuzzle, setIsReplacingHiddenPuzzle] = useState(false);
 
   const [sudokuPuzzles, setSudokuPuzzles] = useState([]);
   const [sudokuCount, setSudokuCount] = useState(4);
@@ -988,6 +1153,18 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    if (hiddenPuzzles.length === 0 && hiddenHistory.length > 0) {
+      const latest = hiddenHistory[0];
+      if (latest.puzzles && latest.puzzles.length > 0) {
+        setHiddenPuzzles(latest.puzzles);
+        setHiddenTopics(latest.topicsRaw || latest.topicsList?.join(", ") || "");
+        if (latest.ageCategory) setHiddenAgeCategory(latest.ageCategory);
+        setHiddenStatus(`Restored from history: "${latest.topicsSummary}" (${latest.puzzles.length} pages).`);
+      }
+    }
+  }, []);
+
   // Whenever puzzles change by user action (generation, delete, replace, regen), auto-save into history
   const recordToHistory = (newPuzzles, currentTopicsRaw) => {
     if (!newPuzzles || newPuzzles.length === 0) return;
@@ -1006,6 +1183,27 @@ export default function App() {
       // Keep up to 25 previous runs
       const updated = [newEntry, ...prev.filter((item) => item.topicsSummary !== summary)].slice(0, 25);
       saveHistoryToStorage(updated);
+      return updated;
+    });
+  };
+
+  const recordToHiddenHistory = (newPuzzles, currentTopicsRaw, ageCat = hiddenAgeCategory) => {
+    if (!newPuzzles || newPuzzles.length === 0) return;
+    const topicsList = newPuzzles.map((p) => p.topic);
+    const summary = topicsList.slice(0, 3).join(", ") + (topicsList.length > 3 ? "..." : "");
+    const newEntry = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      topicsSummary: summary,
+      topicsRaw: currentTopicsRaw,
+      topicsList,
+      ageCategory: ageCat,
+      puzzles: newPuzzles,
+    };
+
+    setHiddenHistory((prev) => {
+      const updated = [newEntry, ...prev.filter((item) => item.topicsSummary !== summary)].slice(0, 25);
+      saveHistoryToStorage(updated, HIDDEN_HISTORY_STORAGE_KEY);
       return updated;
     });
   };
@@ -1034,6 +1232,31 @@ export default function App() {
     }
   };
 
+  const handleLoadHiddenHistoryEntry = (entry) => {
+    if (!entry || !entry.puzzles) return;
+    setHiddenPuzzles(entry.puzzles);
+    setHiddenTopics(entry.topicsRaw || entry.topicsList?.join(", ") || "");
+    if (entry.ageCategory) setHiddenAgeCategory(entry.ageCategory);
+    setShowHiddenHistoryModal(false);
+    setHiddenStatus(`Loaded "${entry.topicsSummary}" (${entry.puzzles.length} pages) from history. Ready to edit or export.`);
+  };
+
+  const handleDeleteHiddenHistoryEntry = (id) => {
+    setHiddenHistory((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      saveHistoryToStorage(updated, HIDDEN_HISTORY_STORAGE_KEY);
+      return updated;
+    });
+  };
+
+  const handleClearAllHiddenHistory = () => {
+    if (window.confirm("Are you sure you want to clear all Hidden Word Search history?")) {
+      setHiddenHistory([]);
+      saveHistoryToStorage([], HIDDEN_HISTORY_STORAGE_KEY);
+      setHiddenStatus("History cleared.");
+    }
+  };
+
   const [activeModalPuzzleIndex, setActiveModalPuzzleIndex] = useState(null);
   const [isReplacingPuzzle, setIsReplacingPuzzle] = useState(false);
 
@@ -1048,7 +1271,7 @@ export default function App() {
 
     let puzzle = null;
     let attempt = 0;
-    while (!puzzle && attempt < 15) {
+    while (!puzzle && attempt < 25) {
       attempt++;
       const seed = hashString(topic + Date.now().toString() + attempt.toString());
       try {
@@ -1061,6 +1284,22 @@ export default function App() {
       }
     }
 
+    // Fallback: if very crowded, try fitting the best 14-15 words
+    if (!puzzle && words.length > 10) {
+      for (let count = words.length - 1; count >= 10 && !puzzle; count--) {
+        const candidateWords = words.slice(0, count);
+        for (let a = 0; a < 10 && !puzzle; a++) {
+          const seed = hashString(topic + "fb" + count + a);
+          try {
+            const candidate = generateWordSearch(topic.toUpperCase(), candidateWords, seed);
+            if (validatePuzzle(candidate)) {
+              puzzle = { ...candidate, fact };
+            }
+          } catch {}
+        }
+      }
+    }
+
     if (!puzzle) {
       throw new Error(`Could not fit words for "${topic}" into the grid.`);
     }
@@ -1070,10 +1309,7 @@ export default function App() {
 
   const handleGenerateWords = async () => {
     setError(null);
-    const topicList = topics
-      .split(/[,\n]/)
-      .map((topic) => topic.trim())
-      .filter((topic) => topic.length > 0);
+    const topicList = parseTopicsList(topics);
 
     if (topicList.length === 0) {
       setError("Please enter at least one topic.");
@@ -1224,6 +1460,215 @@ export default function App() {
     }
   };
 
+  const buildSingleHiddenPuzzle = async (topic, ageCat) => {
+    const diffCounts = getAgeDifficultyCounts(ageCat);
+    const result = await generateWords(topic, {
+      difficultyCounts: diffCounts,
+      ageCategory: ageCat,
+    });
+    const words = Array.isArray(result) ? result : (result.words || []);
+    const fact = (!Array.isArray(result) && result.fact) ? result.fact : "";
+
+    if (words.length < 8) {
+      throw new Error(`Expected at least 8 words for "${topic}", got ${words.length}`);
+    }
+
+    let puzzle = null;
+    let attempt = 0;
+    while (!puzzle && attempt < 25) {
+      attempt++;
+      const seed = hashString(topic + Date.now().toString() + attempt.toString());
+      try {
+        const candidate = generateWordSearch(topic.toUpperCase(), words, seed);
+        if (validatePuzzle(candidate)) {
+          puzzle = { ...candidate, fact, isHidden: true, ageCategory: ageCat };
+        }
+      } catch {
+        // try next seed
+      }
+    }
+
+    // Fallback: if very crowded, try fitting the best 14-15 words
+    if (!puzzle && words.length > 10) {
+      for (let count = words.length - 1; count >= 10 && !puzzle; count--) {
+        const candidateWords = words.slice(0, count);
+        for (let a = 0; a < 10 && !puzzle; a++) {
+          const seed = hashString(topic + "fb" + count + a);
+          try {
+            const candidate = generateWordSearch(topic.toUpperCase(), candidateWords, seed);
+            if (validatePuzzle(candidate)) {
+              puzzle = { ...candidate, fact, isHidden: true, ageCategory: ageCat };
+            }
+          } catch {}
+        }
+      }
+    }
+
+    if (!puzzle) {
+      throw new Error(`Could not fit words for "${topic}" into the grid.`);
+    }
+
+    return puzzle;
+  };
+
+  const handleGenerateHiddenWords = async () => {
+    setHiddenError(null);
+    const topicList = parseTopicsList(hiddenTopics);
+
+    if (topicList.length === 0) {
+      setHiddenError("Please enter at least one topic.");
+      return;
+    }
+
+    setHiddenIsGenerating(true);
+    setHiddenPuzzles([]);
+
+    const generated = [];
+    try {
+      for (let index = 0; index < topicList.length; index++) {
+        const topic = topicList[index];
+        setHiddenStatus(
+          `Generating words for "${topic}" [Age: ${hiddenAgeCategory}] (${index + 1}/${topicList.length})...`,
+        );
+
+        const puzzle = await buildSingleHiddenPuzzle(topic, hiddenAgeCategory);
+        generated.push(puzzle);
+      }
+
+      setHiddenStatus("Creating solutions...");
+      setHiddenPuzzles(generated);
+      recordToHiddenHistory(generated, hiddenTopics, hiddenAgeCategory);
+      setHiddenStatus("Ready (Saved to History)");
+    } catch (err) {
+      setHiddenError(err.message || "An unexpected error occurred.");
+      setHiddenStatus("");
+    } finally {
+      setHiddenIsGenerating(false);
+    }
+  };
+
+  const handleAddHiddenTopicIdea = (newTopic) => {
+    setHiddenTopics((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return newTopic;
+      return `${trimmed}, ${newTopic}`;
+    });
+  };
+
+  const handleClearHiddenWords = () => {
+    setHiddenTopics("");
+    setHiddenPuzzles([]);
+    setHiddenStatus("");
+    setHiddenError(null);
+  };
+
+  const handleDeleteHiddenPuzzleOnly = (indexToDelete) => {
+    const updated = hiddenPuzzles.filter((_, i) => i !== indexToDelete);
+    setHiddenPuzzles(updated);
+    setActiveHiddenModalPuzzleIndex(null);
+    recordToHiddenHistory(updated, hiddenTopics, hiddenAgeCategory);
+    setHiddenStatus(`Puzzle removed. (now ${updated.length} puzzle${updated.length === 1 ? "" : "s"}).`);
+  };
+
+  const handleReplaceHiddenPuzzleTopic = async (indexToReplace, newTopicName) => {
+    setIsReplacingHiddenPuzzle(true);
+    setHiddenStatus(`Generating replacement puzzle for "${newTopicName}"...`);
+    setHiddenError(null);
+
+    try {
+      const newPuzzle = await buildSingleHiddenPuzzle(newTopicName, hiddenAgeCategory);
+      const updated = [...hiddenPuzzles];
+      updated[indexToReplace] = newPuzzle;
+      setHiddenPuzzles(updated);
+      setActiveHiddenModalPuzzleIndex(null);
+      recordToHiddenHistory(updated, hiddenTopics, hiddenAgeCategory);
+      setHiddenStatus(`Replaced Page ${indexToReplace + 1} with "${newTopicName}".`);
+    } catch (err) {
+      setHiddenError(err.message || "Failed to replace puzzle topic.");
+    } finally {
+      setIsReplacingHiddenPuzzle(false);
+    }
+  };
+
+  const handleRegenerateSingleHiddenPuzzle = async (indexToRegen) => {
+    const currentTopic = hiddenPuzzles[indexToRegen]?.topic;
+    if (!currentTopic) return;
+
+    setHiddenIsGenerating(true);
+    setHiddenStatus(`Regenerating puzzle for "${currentTopic}"...`);
+    setHiddenError(null);
+
+    try {
+      const targetAge = hiddenPuzzles[indexToRegen]?.ageCategory || hiddenAgeCategory;
+      const newPuzzle = await buildSingleHiddenPuzzle(currentTopic, targetAge);
+      const updated = [...hiddenPuzzles];
+      updated[indexToRegen] = newPuzzle;
+      setHiddenPuzzles(updated);
+      recordToHiddenHistory(updated, hiddenTopics, targetAge);
+      setHiddenStatus(`Regenerated puzzle for "${currentTopic}".`);
+    } catch (err) {
+      setHiddenError(err.message || "Failed to regenerate puzzle.");
+    } finally {
+      setHiddenIsGenerating(false);
+    }
+  };
+
+  const handleDeleteSingleHiddenWord = async (puzzleIndex, wordToDelete) => {
+    const targetPuzzle = hiddenPuzzles[puzzleIndex];
+    if (!targetPuzzle) return;
+
+    setHiddenIsGenerating(true);
+    setHiddenStatus(`Replacing "${wordToDelete}" in ${targetPuzzle.topic}...`);
+    setHiddenError(null);
+
+    const targetAge = targetPuzzle.ageCategory || hiddenAgeCategory;
+    const diffCounts = getAgeDifficultyCounts(targetAge);
+
+    const existingExcluded = targetPuzzle.excludedWords || [];
+    const updatedExcluded = [...new Set([...existingExcluded, wordToDelete, ...targetPuzzle.words])];
+
+    try {
+      const result = await generateWords(targetPuzzle.topic, {
+        difficultyCounts: diffCounts,
+        ageCategory: targetAge,
+        exclude: updatedExcluded,
+      });
+
+      const candidateWords = Array.isArray(result) ? result : (result.words || []);
+      const newWord = candidateWords.find(
+        (w) => !targetPuzzle.words.includes(w) && !updatedExcluded.includes(w),
+      );
+
+      let newGridPuzzle;
+      if (newWord) {
+        newGridPuzzle = replaceWordInPuzzle(targetPuzzle, wordToDelete, newWord);
+        newGridPuzzle.excludedWords = updatedExcluded;
+        newGridPuzzle.fact = targetPuzzle.fact || "";
+        newGridPuzzle.isHidden = true;
+        newGridPuzzle.ageCategory = targetAge;
+      } else {
+        const remainingWords = targetPuzzle.words.filter((w) => w !== wordToDelete);
+        const seed = hashString(targetPuzzle.topic + Date.now().toString());
+        newGridPuzzle = generateWordSearch(targetPuzzle.topic.toUpperCase(), remainingWords, seed);
+        newGridPuzzle.excludedWords = updatedExcluded;
+        newGridPuzzle.fact = targetPuzzle.fact || "";
+        newGridPuzzle.isHidden = true;
+        newGridPuzzle.ageCategory = targetAge;
+      }
+
+      const updatedPuzzles = [...hiddenPuzzles];
+      updatedPuzzles[puzzleIndex] = newGridPuzzle;
+      setHiddenPuzzles(updatedPuzzles);
+      recordToHiddenHistory(updatedPuzzles, hiddenTopics, targetAge);
+      setHiddenStatus(newWord ? `Replaced "${wordToDelete}" with "${newWord}".` : `Removed "${wordToDelete}".`);
+    } catch (err) {
+      setHiddenError(err.message || `Failed to replace word "${wordToDelete}".`);
+      setHiddenStatus("");
+    } finally {
+      setHiddenIsGenerating(false);
+    }
+  };
+
   const handleGenerateSudoku = () => {
     setSudokuGenerating(true);
     setSudokuStatus("Generating Sudoku puzzles...");
@@ -1260,10 +1705,24 @@ export default function App() {
     const pages = document.querySelectorAll(".page");
     if (pages.length === 0) return;
 
-    const setActiveStatus = tab === "words" ? setStatus : setSudokuStatus;
-    const setActiveError = tab === "words" ? setError : setSudokuError;
+    const setActiveStatus =
+      tab === "words"
+        ? setStatus
+        : tab === "hidden"
+        ? setHiddenStatus
+        : setSudokuStatus;
+    const setActiveError =
+      tab === "words"
+        ? setError
+        : tab === "hidden"
+        ? setHiddenError
+        : setSudokuError;
     const setActiveGenerating =
-      tab === "words" ? setIsGenerating : setSudokuGenerating;
+      tab === "words"
+        ? setIsGenerating
+        : tab === "hidden"
+        ? setHiddenIsGenerating
+        : setSudokuGenerating;
 
     setActiveGenerating(true);
     setActiveStatus("Generating PDF (140x210mm)...");
@@ -1310,6 +1769,12 @@ export default function App() {
             Word Search
           </button>
           <button
+            className={`nav-tab ${tab === "hidden" ? "active" : ""}`}
+            onClick={() => setTab("hidden")}
+          >
+            Hidden Word Search
+          </button>
+          <button
             className={`nav-tab ${tab === "sudoku" ? "active" : ""}`}
             onClick={() => setTab("sudoku")}
           >
@@ -1349,6 +1814,41 @@ export default function App() {
                 onGenerate={handleGenerateWords}
                 onClear={handleClearWords}
                 onPrint={() => downloadPdf("word-search-puzzles.pdf")}
+              />
+            </main>
+          </>
+        ) : tab === "hidden" ? (
+          <>
+            <header>
+              <h1>HIDDEN WORD SEARCH</h1>
+              <p>Mystery word search puzzles without word lists below the grid.</p>
+            </header>
+            <main>
+              {hiddenError && <div className="error-message">{hiddenError}</div>}
+              <TopicInspirationGenerator
+                onAddTopic={handleAddHiddenTopicIdea}
+                onReplaceAllTopics={setHiddenTopics}
+                disabled={hiddenIsGenerating}
+              />
+              <TopicInput
+                value={hiddenTopics}
+                onChange={setHiddenTopics}
+                disabled={hiddenIsGenerating}
+              />
+              <AgeCategorySelector
+                selectedAge={hiddenAgeCategory}
+                onSelect={setHiddenAgeCategory}
+                disabled={hiddenIsGenerating}
+              />
+              <WordControls
+                status={hiddenStatus}
+                isGenerating={hiddenIsGenerating}
+                hasPuzzles={hiddenPuzzles.length > 0}
+                historyCount={hiddenHistory.length}
+                onOpenHistory={() => setShowHiddenHistoryModal(true)}
+                onGenerate={handleGenerateHiddenWords}
+                onClear={handleClearHiddenWords}
+                onPrint={() => downloadPdf("hidden-word-search-puzzles.pdf")}
               />
             </main>
           </>
@@ -1410,6 +1910,38 @@ export default function App() {
                 onDeleteEntry={handleDeleteHistoryEntry}
                 onClearAll={handleClearAllHistory}
                 onClose={() => setShowHistoryModal(false)}
+              />
+            )}
+          </>
+        ) : tab === "hidden" ? (
+          <>
+            <WordPreview
+              puzzles={hiddenPuzzles}
+              onDeletePuzzle={(index) => setActiveHiddenModalPuzzleIndex(index)}
+              onRegeneratePuzzle={handleRegenerateSingleHiddenPuzzle}
+              onDeleteWord={handleDeleteSingleHiddenWord}
+              disabled={hiddenIsGenerating || isReplacingHiddenPuzzle}
+              isHidden={true}
+            />
+            {activeHiddenModalPuzzleIndex !== null && hiddenPuzzles[activeHiddenModalPuzzleIndex] && (
+              <DeleteReplaceModal
+                puzzle={hiddenPuzzles[activeHiddenModalPuzzleIndex]}
+                pageNumber={activeHiddenModalPuzzleIndex + 1}
+                onClose={() => setActiveHiddenModalPuzzleIndex(null)}
+                onDeleteOnly={() => handleDeleteHiddenPuzzleOnly(activeHiddenModalPuzzleIndex)}
+                onReplaceTopic={(newTopic) =>
+                  handleReplaceHiddenPuzzleTopic(activeHiddenModalPuzzleIndex, newTopic)
+                }
+                isReplacing={isReplacingHiddenPuzzle}
+              />
+            )}
+            {showHiddenHistoryModal && (
+              <HistoryModal
+                history={hiddenHistory}
+                onLoadEntry={handleLoadHiddenHistoryEntry}
+                onDeleteEntry={handleDeleteHiddenHistoryEntry}
+                onClearAll={handleClearAllHiddenHistory}
+                onClose={() => setShowHiddenHistoryModal(false)}
               />
             )}
           </>
