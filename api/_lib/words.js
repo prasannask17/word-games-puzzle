@@ -198,6 +198,72 @@ function collectStrings(value, out) {
   }
 }
 
+export const VALID_SILENT_WORDS = {
+  K: new Set([
+    "KNACK", "KNAP", "KNAPSACK", "KNAVE", "KNEAD", "KNEE", "KNEEL", "KNELL", 
+    "KNELT", "KNEW", "KNIFE", "KNIGHT", "KNIGHTHOOD", "KNIT", "KNITTING", 
+    "KNOB", "KNOCK", "KNOCKOUT", "KNOLL", "KNOT", "KNOTTY", "KNOW", 
+    "KNOWING", "KNOWLEDGE", "KNOWLEDGEABLE", "KNOWN", "KNUCKLE"
+  ]),
+  W: new Set([
+    "WRACK", "WRAITH", "WRANGLE", "WRANGLER", "WRAP", "WRAPPER", "WRAPPING", 
+    "WRATH", "WRATHFUL", "WREAK", "WREATH", "WREATHE", "WRECK", "WRECKAGE", 
+    "WRECKER", "WREN", "WRENCH", "WREST", "WRESTLE", "WRESTLER", "WRESTLING", 
+    "WRETCH", "WRETCHED", "WRIGGLE", "WRIGGLY", "WRING", "WRINGER", "WRINKLE", 
+    "WRINKLY", "WRIST", "WRISTBAND", "WRISTWATCH", "WRITE", "WRITER", "WRITING", 
+    "WRITTEN", "WRONG", "WRONGFUL", "WROTE", "WROUGHT", "WRUNG", "WRY", "WRYLY", 
+    "SWORD", "SWORDS", "ANSWER", "ANSWERS", "TWO", "WHOLE", "WHOLESALE", 
+    "WHOLESOME", "WHO", "WHOM", "WHOSE"
+  ]),
+  B: new Set([
+    "CLIMB", "CLIMBER", "CLIMBING", "THUMB", "THUMBS", "COMB", "BOMB", 
+    "BOMBER", "BOMBING", "CRUMB", "CRUMBS", "CRUMBLE", "CRUMBLY", "NUMB", 
+    "NUMBNESS", "LAMB", "LAMBS", "TOMB", "TOMBS", "PLUMBER", "PLUMBING", 
+    "LIMB", "LIMBS", "DUMB", "DUMBNESS", "WOMB", "WOMBS", "DEBT", "DEBTS", 
+    "DEBTOR", "DOUBT", "DOUBTS", "DOUBTFUL", "SUBTLE", "SUBTLY", "SUBTLETY", 
+    "APLOMB", "SUCCUMB"
+  ]),
+  L: new Set([
+    "CALM", "CALMLY", "CALMNESS", "PALM", "PALMS", "HALF", "HALVES", "CALF", 
+    "CALVES", "SALMON", "TALK", "TALKING", "WALK", "WALKING", "CHALK", 
+    "YOLK", "YOLKS", "COULD", "WOULD", "SHOULD", "BALM", "BALMY", "ALMOND", 
+    "ALMONDS", "FOLK", "FOLKS", "STALK", "STALKING", "PSALM", "PSALMS"
+  ]),
+  G: new Set([
+    "GNOME", "GNOMES", "GNAT", "GNATS", "GNAW", "GNAWING", "SIGN", "SIGNS", 
+    "SIGNED", "SIGNING", "DESIGN", "DESIGNS", "DESIGNER", "DESIGNING", 
+    "RESIGN", "RESIGNED", "RESIGNATION", "ALIGN", "ALIGNED", "ALIGNMENT", 
+    "FOREIGN", "FOREIGNER", "CAMPAIGN", "CAMPAIGNS", "REIGN", "REIGNED", 
+    "ASSIGN", "ASSIGNED", "ASSIGNMENT", "BENIGN", "FEIGN", "FEIGNED", 
+    "SOVEREIGN", "GNOSTIC"
+  ]),
+  H: new Set([
+    "HONOR", "HONORS", "HONOUR", "HONEST", "HONESTY", "HONESTLY", "HOUR", 
+    "HOURS", "HOURLY", "HEIR", "HEIRESS", "HEIRS", "GHOST", "GHOSTS", 
+    "GHOSTLY", "RHYME", "RHYMES", "ECHO", "ECHOES", "RHYTHM", "RHYTHMS", 
+    "RHYTHMIC", "SCHOOL", "SCHOOLS", "CHAOS", "CHAOTIC", "ANCHOR", "ANCHORS", 
+    "VEHICLE", "VEHICLES", "CHEMIST", "CHEMISTRY", "CHEMICAL", "SCHOLAR", 
+    "SCHOLARS", "STOMACH", "STOMACHS", "CHARACTER", "CHARACTERS", "ARCHITECT", 
+    "MONARCH", "MONARCHS"
+  ]),
+  T: new Set([
+    "CASTLE", "CASTLES", "WHISTLE", "WHISTLES", "WHISTLING", "LISTEN", 
+    "LISTENS", "LISTENING", "LISTENER", "FASTEN", "FASTENS", "FASTENING", 
+    "FASTENER", "RUSTLE", "RUSTLES", "RUSTLING", "MATCH", "MATCHES", 
+    "WATCH", "WATCHES", "WATCHING", "CATCH", "CATCHES", "CATCHING", 
+    "BUTCHER", "BUTCHERS", "BALLET", "BALLETS", "CHRISTMAS", "MORTGAGE", 
+    "MORTGAGES", "WRESTLE", "WRESTLES", "WRESTLING", "HUSTLE", "HUSTLES", 
+    "SOFTEN", "SOFTENS", "NESTLE", "NESTLES", "BUFFET", "GOURMET", "DEPOT", 
+    "APOSTLE", "BRISTLE", "BRISTLES", "GLISTEN", "GLISTENS", "GLISTENING", 
+    "THISTLE", "THISTLES", "WITCH", "WITCHES"
+  ]),
+  P: new Set([
+    "PSALM", "PSALMS", "PSYCHOLOGY", "PSYCHOLOGICAL", "PSYCHOLOGIST", 
+    "PSYCHIC", "PSYCHICS", "PNEUMONIA", "PSEUDO", "RECEIPT", "RECEIPTS", 
+    "CORPS", "COUP", "COUPS", "RASPBERRY", "RASPBERRIES", "CUPBOARD", "CUPBOARDS"
+  ])
+};
+
 export const SILENT_POOLS = {
   K: [
     "KNIGHT", "KNIFE", "KNEE", "KNOT", "KNOCK", "KNACK", "KNUCKLE",
@@ -240,24 +306,15 @@ export const DOUBLE_O_POOL = [
 ];
 
 export function getSilentLetter(word) {
-  const w = String(word || "").toUpperCase().replace(/[^A-Z]/g, "");
-  if (!w) return null;
-  // K: almost strictly kn followed by vowel
-  if (/^KN[AEIOUY]/.test(w)) return "K";
-  // W: strictly wr- or specific words where w is silent
-  if (/^WR/.test(w) || ["SWORD", "ANSWER", "TWO", "WHOLE", "WHO", "WHOSE", "WHOM"].includes(w)) return "W";
-  // B: ending in -mb or -bt
-  if (/(?:MB(?:$|ER|ING|S)|BT)/.test(w)) return "B";
-  // L: -alm, -alf, -alk, -olk, -ould, salmon
-  if (/(?:ALM|ALF|ALK|OLK|OULD)/.test(w) || w === "SALMON") return "L";
-  // G: gn- prefix or -gn suffix
-  if (/^GN/.test(w) || /GN(?:$|ED|ING|S)/.test(w)) return "G";
-  // H: silent initial h or rh- or specific words
-  if (/^(?:HONOR|HONEST|HOUR|HEIR)/.test(w) || /^RH/.test(w) || ["GHOST", "ECHO", "SCHOOL", "CHAOS", "ANCHOR", "VEHICLE", "CHEMIST", "RHYME", "RHYTHM"].includes(w)) return "H";
-  // T: -stle, -sten, or specific words
-  if (/(?:STLE|STEN)/.test(w) || ["MATCH", "WATCH", "CATCH", "BUTCHER", "BALLET", "CHRISTMAS", "MORTGAGE", "WRESTLE", "HUSTLE", "SOFTEN"].includes(w)) return "T";
-  // P: ps-, pn-, or receipt/corps
-  if (/^(?:PS|PN)/.test(w) || ["RECEIPT", "CORPS", "COUP"].includes(w)) return "P";
+  const norm = String(word || "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (!norm) return null;
+
+  // 1. Authoritative check against verified dictionary of English silent letter words
+  for (const [letter, wordSet] of Object.entries(VALID_SILENT_WORDS)) {
+    if (wordSet.has(norm)) return letter;
+  }
+
+  // Words that are not verified in standard silent letter dictionary are rejected to prevent hallucinated/truncated fragments
   return null;
 }
 

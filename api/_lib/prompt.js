@@ -22,6 +22,8 @@ CRITICAL LINGUISTIC RULE - SILENT LETTERS (${lettersStr}):
   * For Silent H: The 'H' must be silent (e.g. HONOR, HONEST, HOUR, HEIR, GHOST, RHYME, ECHO).
   * For Silent T: The 'T' must be silent (e.g. CASTLE, WHISTLE, LISTEN, FASTEN, RUSTLE, MATCH).
 - ABSOLUTELY FORBIDDEN:
+  * NEVER truncate, chop off, or shorten words to fit a length! (e.g. NEVER output WRON for WRONG, WRIN for WRING, WRIG for WRIGGLE, or WRAG—these are nonsense non-words). Every word MUST be a real, complete word found in a standard dictionary!
+  * If short words (3-5 letters) are needed, use real short words (e.g. KNEE, KNOT, KNOW, KNIT, WRAP, TWO, COMB, BOMB, LAMB, NUMB, LIMB, TOMB, DEBT).
   * NEVER output words where the letter is actually pronounced! (e.g. In BIRD, BATH, BITE, BONE, BOOK, BREAD the 'B' is fully pronounced—FORBIDDEN! In WORM, WATER, WIND, WORK the 'W' is fully pronounced—FORBIDDEN!).
   * NEVER output words with other silent letters not requested (e.g. do NOT output HONOR, HONEY, or THOUGHT if K, W, B are requested).
   * Distribute your words evenly across ALL specified letters (${lettersStr})!
