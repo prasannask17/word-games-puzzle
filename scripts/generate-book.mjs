@@ -88,7 +88,7 @@ async function main() {
         const error = document.querySelector(".error-message");
         if (error) return { state: "error", message: error.textContent };
         const status = document.querySelector(".status-text");
-        if (status && status.textContent.trim() === "Ready") {
+        if (status && status.textContent.trim().startsWith("Ready")) {
           return { state: "ready" };
         }
         return false;
