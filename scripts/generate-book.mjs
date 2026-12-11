@@ -107,15 +107,15 @@ async function main() {
       `Generated ${topics.length} puzzles (${pageCount} pages, expected ${expected}); intercepted ${intercepted} API calls.`,
     );
 
-    const downloadPromise = page.waitForEvent("download", {
-      timeout: 30 * 60 * 1000,
+    // Vector PDF straight from the print CSS: 166x236mm sheets (3mm bleed,
+    // crop marks, index tabs), fonts embedded, no rasterized pages.
+    await page.emulateMedia({ media: "print" });
+    await page.pdf({
+      path: OUT_PDF,
+      preferCSSPageSize: true,
+      printBackground: true,
+      margin: { top: "0", right: "0", bottom: "0", left: "0" },
     });
-    await page
-      .getByRole("button", { name: /Download PDF/i })
-      .first()
-      .click();
-    const download = await downloadPromise;
-    await download.saveAs(OUT_PDF);
     console.log(`Saved ${OUT_PDF}`);
   } finally {
     await browser.close();

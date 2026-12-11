@@ -517,9 +517,13 @@ function WordList({ words, onDeleteWord, disabled }) {
   return (
     <div className="word-list">
       {words.map((word, index) => (
-        <div className="word-item" key={index}>
+        <div
+          className={`word-item${word.length >= 10 ? " word-item-long" : ""}`}
+          key={index}
+        >
           <span className="checkbox" />
           <span className="word-text">{word}</span>
+          <span className="word-len">{word.length}</span>
           {onDeleteWord && (
             <button
               type="button"
@@ -595,6 +599,8 @@ function AgeCategorySelector({ selectedAge, onSelect, disabled }) {
 function PuzzlePage({
   puzzle,
   pageNumber,
+  tabIndex = 0,
+  tabCount = 1,
   puzzleName,
   onDelete,
   onRegenerate,
@@ -649,21 +655,28 @@ function PuzzlePage({
           </div>
         </div>
       )}
-      <div className="page puzzle-page">
-        <div className="page-header">
-          <div className="header-left">
-            <span className="puzzle-label">
-              {puzzleName || `#${pageNumber}`}
+      <div className={`page puzzle-page ${pageNumber % 2 === 1 ? "recto" : "verso"}`}>
+        <div
+          className={`index-tab ${pageNumber % 2 === 1 ? "tab-right" : "tab-left"}`}
+          style={{
+            top: `${14 + (tabCount > 1 ? tabIndex / (tabCount - 1) : 0) * 168}mm`,
+          }}
+        />
+        <div className="page-header puzzle-head">
+          <div className="puzzle-num-block">
+            <span className="puzzle-kicker">PUZZLE</span>
+            <span className="puzzle-num">
+              {String(pageNumber).padStart(2, "0")}
             </span>
           </div>
-          <div className="header-right">
-            <h1 className="topic-title">{puzzle.topic}</h1>
-          </div>
+          <h1 className="topic-title">{puzzle.topic}</h1>
         </div>
         {puzzle.fact && (
           <div className="puzzle-fact-container">
-            <span className="fact-badge">DID YOU KNOW?</span>
-            <p className="fact-text">{formatSingleFact(puzzle.fact)}</p>
+            <div className="fact-body">
+              <span className="fact-badge">DID YOU KNOW?</span>
+              <p className="fact-text">{formatSingleFact(puzzle.fact)}</p>
+            </div>
           </div>
         )}
         <div className="grid-container">
@@ -876,6 +889,8 @@ function WordPreview({
           <PuzzlePage
             puzzle={puzzle}
             pageNumber={index + 1}
+            tabIndex={index}
+            tabCount={puzzles.length}
             key={`puzzle-${index}-${puzzle.topic}`}
             onDelete={() => onDeletePuzzle(index)}
             onRegenerate={() => onRegeneratePuzzle(index)}
@@ -1701,6 +1716,8 @@ export default function App() {
     setSudokuError(null);
   };
 
+  // One-click download: each page is captured as an image into a 140x210mm PDF.
+  // Print-ready vector output (bleed, crop marks, index tabs) comes from `npm run book`.
   const downloadPdf = async (filename) => {
     const pages = document.querySelectorAll(".page");
     if (pages.length === 0) return;
@@ -1726,25 +1743,60 @@ export default function App() {
 
     setActiveGenerating(true);
     setActiveStatus("Generating PDF (140x210mm)...");
+    document.body.classList.add("exporting");
 
     try {
+      // Sheet = 140x210 trim + 3mm bleed + 10mm slug (166x236mm); trim sits at 13mm.
+      const SHEET_W = 166;
+      const SHEET_H = 236;
+      const OFFSET = 13;
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: [140, 210],
+        format: [SHEET_W, SHEET_H],
       });
 
       for (let index = 0; index < pages.length; index++) {
-        const canvas = await html2canvas(pages[index], {
+        const pageEl = pages[index];
+        const canvas = await html2canvas(pageEl, {
           scale: 3,
           useCORS: true,
           backgroundColor: "#ffffff",
         });
         const image = canvas.toDataURL("image/jpeg", 1.0);
         if (index > 0) {
-          pdf.addPage([140, 210], "portrait");
+          pdf.addPage([SHEET_W, SHEET_H], "portrait");
         }
-        pdf.addImage(image, "JPEG", 0, 0, 140, 210);
+        pdf.addImage(image, "JPEG", OFFSET, OFFSET, 140, 210);
+
+        // Index tabs: vector rectangles, drawn across the trim edge into the bleed.
+        const pr = pageEl.getBoundingClientRect();
+        const scale = 140 / pr.width;
+        pdf.setFillColor(0, 0, 0);
+        pageEl.querySelectorAll(".index-tab").forEach((tabEl) => {
+          const r = tabEl.getBoundingClientRect();
+          pdf.rect(
+            OFFSET + (r.left - pr.left) * scale,
+            OFFSET + (r.top - pr.top) * scale,
+            r.width * scale,
+            r.height * scale,
+            "F",
+          );
+        });
+
+        // Crop marks: 5mm long, 0.2mm thick, starting 3mm outside the trim.
+        pdf.setDrawColor(0, 0, 0);
+        pdf.setLineWidth(0.2);
+        const corners = [
+          [OFFSET, OFFSET, -1, -1],
+          [OFFSET + 140, OFFSET, 1, -1],
+          [OFFSET, OFFSET + 210, -1, 1],
+          [OFFSET + 140, OFFSET + 210, 1, 1],
+        ];
+        corners.forEach(([x, y, dx, dy]) => {
+          pdf.line(x + dx * 3, y, x + dx * 8, y);
+          pdf.line(x, y + dy * 3, x, y + dy * 8);
+        });
       }
 
       pdf.save(filename);
@@ -1754,6 +1806,7 @@ export default function App() {
       setActiveError("Failed to generate PDF: " + err.message);
       setActiveStatus("");
     } finally {
+      document.body.classList.remove("exporting");
       setActiveGenerating(false);
     }
   };

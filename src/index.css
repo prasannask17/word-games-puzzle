@@ -1,4 +1,4 @@
-@import "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Playfair+Display:wght@700&family=Inter:wght@400;600&display=swap";
+@import "https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Playfair+Display:wght@700&family=Inter:wght@400;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700&display=swap";
 :root {
   --bg-color: #f5f5f5;
   --panel-bg: #ffffff;
@@ -1533,4 +1533,559 @@ button:disabled {
     margin: 0;
     page-break-after: always;
   }
+}
+
+/* ===== Puzzle page: Fraunces, reference layout ===== */
+.puzzle-page,
+.puzzle-page * {
+  font-family: "Fraunces", Georgia, serif;
+}
+.puzzle-page .page-header.puzzle-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 4mm;
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 3mm;
+}
+.puzzle-num-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.puzzle-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: #6b7785;
+  text-transform: uppercase;
+  line-height: 1;
+  margin-bottom: 1mm;
+}
+.puzzle-num {
+  font-size: 58px;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -2px;
+  color: #0f1b2a;
+  font-variation-settings: "opsz" 144;
+}
+.puzzle-page .topic-title {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  line-height: 1.02;
+  text-align: left;
+  color: #0f1b2a;
+  text-transform: uppercase;
+  font-variation-settings: "opsz" 144;
+}
+.puzzle-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  padding-bottom: 3mm;
+  margin-bottom: 4mm;
+  border-bottom: 2px solid #0f1b2a;
+}
+.meta-pill {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #1f2a37;
+  border: 1px solid #cfd6de;
+  border-radius: 999px;
+  padding: 1.6mm 3.2mm;
+  line-height: 1;
+  white-space: nowrap;
+}
+.meta-pill-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+.diff-dots {
+  display: inline-flex;
+  gap: 1mm;
+}
+.diff-dot {
+  width: 2.2mm;
+  height: 2.2mm;
+  border-radius: 50%;
+  background: #dfe5ec;
+}
+.diff-dot.on {
+  background: #0f1b2a;
+}
+.puzzle-page .puzzle-fact-container {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0 0 5mm 0;
+  padding: 4mm 5mm;
+  background: #eef3f6;
+  border: none;
+  border-radius: 4mm;
+}
+.puzzle-page .fact-badge {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #1f7a8c;
+  margin-bottom: 1.2mm;
+  font-style: normal;
+}
+.puzzle-page .fact-text {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #2b3a4a;
+  font-style: italic;
+  font-weight: 400;
+}
+.puzzle-page .grid-container {
+  margin-bottom: 5mm;
+}
+.puzzle-page .puzzle-grid {
+  border: 2px solid #0f1b2a;
+  border-radius: 4mm;
+  overflow: hidden;
+  box-shadow: none;
+  padding: 0;
+}
+.puzzle-page .puzzle-cell {
+  width: 7.4mm;
+  height: 7.4mm;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f1b2a;
+  border-right: 1px solid #e3e8ee;
+  border-bottom: 1px solid #e3e8ee;
+  font-variation-settings: "opsz" 24;
+}
+.puzzle-page .puzzle-cell:nth-child(5n):not(:last-child) {
+  border-right: 1px solid #9aa6b2;
+}
+.puzzle-page .puzzle-row:nth-child(5n) .puzzle-cell {
+  border-bottom: 1px solid #9aa6b2;
+}
+.puzzle-page .puzzle-row:last-child .puzzle-cell {
+  border-bottom: none;
+}
+.word-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid #0f1b2a;
+  padding-bottom: 1.5mm;
+  margin-bottom: 3mm;
+}
+.word-list-head > span:first-child {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #0f1b2a;
+}
+.word-list-hint {
+  font-size: 8.5px;
+  font-style: italic;
+  color: #7a8694;
+}
+.puzzle-page .word-list {
+  column-gap: 5mm;
+  row-gap: 3.2mm;
+}
+.puzzle-page .word-item {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #0f1b2a;
+}
+.puzzle-page .checkbox {
+  width: 3.4mm;
+  height: 3.4mm;
+  border: 1.2px solid #0f1b2a;
+  border-radius: 1mm;
+}
+.word-len {
+  font-size: 8px;
+  font-weight: 400;
+  color: #8a94a0;
+  margin-left: 0.5mm;
+}
+.puzzle-page .page-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: 0;
+}
+.puzzle-page .page-footer > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 8mm;
+  height: 8mm;
+  border: 1.5px solid #0f1b2a;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  color: #0f1b2a;
+}
+
+/* ===== Puzzle page: fit the whole page within 210mm ===== */
+.puzzle-page .puzzle-cell {
+  width: 6.6mm;
+  height: 6.6mm;
+  font-size: 11.5px;
+}
+.puzzle-page .puzzle-fact-container {
+  padding: 3mm 4mm;
+  margin-bottom: 4mm;
+}
+.puzzle-page .fact-text {
+  font-size: 10.5px;
+}
+.puzzle-meta-row {
+  padding-bottom: 2.5mm;
+  margin-bottom: 3.5mm;
+}
+.puzzle-page .grid-container {
+  margin-bottom: 4mm;
+}
+.puzzle-page .word-list-container {
+  margin-bottom: 0;
+}
+.puzzle-page .word-list {
+  row-gap: 2.4mm;
+}
+.puzzle-page .puzzle-head .topic-title {
+  font-size: 19px;
+}
+.puzzle-page .puzzle-num {
+  font-size: 50px;
+}
+
+/* ===== Book layout: 140x210 trim, facing pages (binding 16mm, outer 13mm) ===== */
+.puzzle-page.recto {
+  padding: 13mm 13mm 10mm 16mm;
+}
+.puzzle-page.verso {
+  padding: 13mm 16mm 10mm 13mm;
+}
+.puzzle-page .page-header.puzzle-head {
+  align-items: flex-end;
+  gap: 4mm;
+  margin-bottom: 5mm;
+}
+.puzzle-page .puzzle-head .topic-title {
+  font-size: 17px;
+  line-height: 1.08;
+  text-wrap: balance;
+  padding-bottom: 0.5mm;
+}
+.puzzle-page .puzzle-fact-container {
+  flex-direction: column;
+  gap: 1.5mm;
+  margin: 0 0 6mm 0;
+  padding: 3.5mm 4.5mm;
+}
+.puzzle-page .fact-badge {
+  white-space: nowrap;
+  font-size: 8.5px;
+  letter-spacing: 1.6px;
+  margin-bottom: 0;
+}
+.puzzle-page .fact-text {
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.puzzle-page .grid-container {
+  flex: 1 0 auto;
+  align-items: center;
+  margin: 0 0 6mm 0;
+}
+.puzzle-page .word-list-container {
+  margin-top: auto;
+}
+.puzzle-page .word-list {
+  row-gap: 3.2mm;
+  column-gap: 4mm;
+}
+.puzzle-page .word-item {
+  font-size: 9.5px;
+}
+.puzzle-page .page-footer {
+  margin-top: 6mm;
+  padding-top: 0;
+}
+
+/* ===== Index tabs (black, on the outer edge, run into the 3mm bleed) ===== */
+.index-tab {
+  position: absolute;
+  width: 7mm;
+  height: 14mm;
+  background: #000;
+  z-index: 2;
+}
+.index-tab.tab-right {
+  right: -3mm;
+}
+.index-tab.tab-left {
+  left: -3mm;
+}
+
+/* ===== Print: 166x236mm sheets = 140x210 trim + 3mm bleed + 10mm slug ===== */
+@media print {
+  @page {
+    size: 166mm 236mm;
+    margin: 0;
+  }
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .preview-area,
+  .page-preview-container,
+  .print-area {
+    display: block !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+  .page {
+    margin: 13mm !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .solution-page {
+    overflow: visible !important;
+  }
+  /* Crop marks: 5mm long, 3mm outside the trim (outside the bleed), 0.2mm thick.
+     The pseudo-element covers the full sheet; trim corners sit at (8mm, 8mm) and (148mm, 218mm). */
+  .page::after {
+    content: "";
+    position: absolute;
+    left: -8mm;
+    top: -8mm;
+    width: 156mm;
+    height: 226mm;
+    pointer-events: none;
+    background:
+      linear-gradient(#000, #000) 0 8mm / 5mm 0.2mm no-repeat,
+      linear-gradient(#000, #000) 8mm 0 / 0.2mm 5mm no-repeat,
+      linear-gradient(#000, #000) 151mm 8mm / 5mm 0.2mm no-repeat,
+      linear-gradient(#000, #000) 148mm 0 / 0.2mm 5mm no-repeat,
+      linear-gradient(#000, #000) 0 218mm / 5mm 0.2mm no-repeat,
+      linear-gradient(#000, #000) 8mm 221mm / 0.2mm 5mm no-repeat,
+      linear-gradient(#000, #000) 151mm 218mm / 5mm 0.2mm no-repeat,
+      linear-gradient(#000, #000) 148mm 221mm / 0.2mm 5mm no-repeat;
+  }
+}
+
+/* ===== Grid: no cell borders, only the 5x5 block dividers (as in the reference) ===== */
+.puzzle-page .puzzle-cell {
+  border-right: none;
+  border-bottom: none;
+}
+.puzzle-page .puzzle-cell:nth-child(5n):not(:last-child) {
+  border-right: 1px solid #c4cbd3;
+}
+.puzzle-page .puzzle-row:nth-child(5n):not(:last-child) .puzzle-cell {
+  border-bottom: 1px solid #c4cbd3;
+}
+
+/* ===== Word list: columns sized to their longest word, long words set smaller ===== */
+.puzzle-page .word-list {
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  column-gap: 3mm;
+}
+.puzzle-page .word-item.word-item-long {
+  font-size: 8px;
+  letter-spacing: 0;
+}
+.puzzle-page .word-item.word-item-long .checkbox {
+  width: 3mm;
+  height: 3mm;
+}
+
+/* ===== Word list: equal columns that never spill past the margin ===== */
+.puzzle-page .word-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: stretch;
+  column-gap: 3mm;
+}
+.puzzle-page .word-item {
+  min-width: 0;
+  font-size: 9px;
+  gap: 1.2mm;
+}
+.puzzle-page .word-item.word-item-long {
+  font-size: 7.5px;
+  letter-spacing: 0;
+  gap: 1mm;
+}
+.puzzle-page .word-item.word-item-long .checkbox {
+  width: 2.6mm;
+  height: 2.6mm;
+}
+
+/* ===== Answers pages: same style as the puzzle grid ===== */
+.solution-page,
+.solution-page * {
+  font-family: "Fraunces", Georgia, serif;
+}
+.solutions-page-title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #0f1b2a;
+}
+.solutions-header {
+  border-bottom: 2px solid #0f1b2a;
+}
+.solution-page-ref {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f1b2a;
+}
+.solution-grid {
+  border: 2px solid #0f1b2a !important;
+  border-radius: 2.5mm;
+  overflow: hidden;
+}
+.solution-grid .puzzle-cell {
+  color: #0f1b2a;
+  font-size: 10px;
+  font-weight: 700;
+}
+.solution-grid .puzzle-cell:nth-child(5n):not(:last-child) {
+  border-right: 0.6px solid #c4cbd3 !important;
+}
+.solution-grid .puzzle-row:nth-child(5n):not(:last-child) .puzzle-cell {
+  border-bottom: 0.6px solid #c4cbd3 !important;
+}
+
+/* ===== Did you know: fish icon in a white circle, label and italic fact beside it ===== */
+.puzzle-page .puzzle-fact-container {
+  flex-direction: row;
+  align-items: center;
+  gap: 3.5mm;
+  margin: 0 0 6mm 0;
+  padding: 3.5mm 4.5mm;
+  background: #eef3f6;
+  border-radius: 4mm;
+}
+.fact-icon {
+  flex-shrink: 0;
+  width: 9mm;
+  height: 9mm;
+  border-radius: 50%;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2mm;
+  min-width: 0;
+}
+.puzzle-page .fact-badge {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #1f7a8c;
+  font-style: normal;
+  white-space: nowrap;
+}
+.puzzle-page .fact-text {
+  font-size: 10.5px;
+  line-height: 1.45;
+  font-style: italic;
+  color: #2b3a4a;
+}
+
+/* ===== Did you know: plain white block, thick black left bar, black label ===== */
+.puzzle-page .puzzle-fact-container {
+  flex-direction: row;
+  align-items: center;
+  gap: 3.5mm;
+  margin: 0 0 6mm 0;
+  padding: 3.5mm 4.5mm 3.5mm 5mm;
+  background: #ffffff;
+  border: none;
+  border-left: 1.2mm solid #000000;
+  border-radius: 0;
+}
+.puzzle-page .fact-badge {
+  color: #000000;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.puzzle-page .fact-text {
+  color: #111111;
+}
+
+/* ===== Hide delete buttons and letter counts in the PDF export and in print ===== */
+.exporting .word-delete-btn,
+.exporting .word-len,
+.exporting .no-print {
+  display: none !important;
+}
+@media print {
+  .word-delete-btn,
+  .word-len {
+    display: none !important;
+  }
+}
+
+/* ===== Word list: one font size for every word; delete button out of the layout ===== */
+.puzzle-page .word-item,
+.puzzle-page .word-item.word-item-long {
+  font-size: 8px;
+  letter-spacing: 0.2px;
+  gap: 1.2mm;
+}
+.puzzle-page .word-item .checkbox,
+.puzzle-page .word-item.word-item-long .checkbox {
+  width: 2.8mm;
+  height: 2.8mm;
+}
+.word-item .word-delete-btn {
+  position: absolute;
+  right: -4.5mm;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.word-item:hover .word-delete-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ===== No page number on puzzle pages ===== */
+.puzzle-page .page-footer {
+  display: none;
+}
+
+/* ===== No page number on answer pages ===== */
+.solution-page .page-footer {
+  display: none;
 }
