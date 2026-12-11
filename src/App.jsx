@@ -77,7 +77,8 @@ export function formatSingleFact(rawFact) {
   }
 
   // Fallback to first punctuation boundary if length is sufficient
-  const firstSentence = text.match(/^([^.!?]+[.!?])/);
+  // A sentence ends only at . ! ? followed by a space or the end, so ".22" or "2.5" are kept.
+  const firstSentence = text.match(/^(.+?[.!?])(?=\s|$)/);
   if (firstSentence && firstSentence[1] && firstSentence[1].trim().length >= 25) {
     return firstSentence[1].trim();
   }
