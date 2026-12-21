@@ -38,6 +38,16 @@ CRITICAL LINGUISTIC RULE - DOUBLE LETTERS:
 `);
   }
 
+  if (/stellar|star|astronom|nuclear|fusion|space|cosmo|galax|black hole/.test(t)) {
+    rules.push(`
+CRITICAL RULE - SCIENCE TERMS (COMPLETE TERMS ONLY):
+- Each word must be a COMPLETE scientific term, written in full, never a fragment of one.
+- Multi-word terms are joined with no spaces, kept whole, and must fit 15 letters. Examples: SUPERNOVA, REDGIANT, WHITEDWARF, NEUTRONSTAR, PULSAR, PROTOSTAR, FUSION, HYDROGEN, EXPLOSION, MAINSEQUENCE, NEBULA, QUASAR, MAGNETAR.
+- FORBIDDEN: stems or cut-off words (e.g. PROT, NEUT, REDG, FUSIO, PULSA, HYDR, EXPLO, MAGNE, DEGEN), a half of a longer term (e.g. WHITE alone for WHITE DWARF, SUPER alone for SUPERNOVA), and ambiguous abbreviations.
+- Choose one unambiguous meaning per word. If a term is unclear, pick a different term.
+`);
+  }
+
   if (t.includes("compound")) {
     rules.push(`
 CRITICAL LINGUISTIC RULE - COMPOUND WORDS:
@@ -61,20 +71,20 @@ export function buildPrompt(topic, { exclude = [], count = 16, difficultyCounts 
       ageGuideline = `
 Target Age Group: 8–10 Years (Elementary / Kids)
 - Select words that are age-appropriate, accessible, and exciting for 8 to 10 year olds.
-- Prefer common, recognizable, and clearly spellable topic vocabulary (mostly 4 to 7 letters).
+- Prefer common, recognizable, and clearly spellable topic vocabulary (any length that suits the audience).
 - Avoid overly obscure academic jargon, but keep every word strictly authentic to "${topic}".
 `;
     } else if (ageCategory === "11-13") {
       ageGuideline = `
 Target Age Group: 11–13 Years (Middle School / Intermediate)
 - Select words with moderate complexity and engaging depth suitable for 11 to 13 year olds.
-- Good balance of common and specialized terms (mostly 5 to 9 letters) strictly authentic to "${topic}".
+- Good balance of common and specialized terms (any length that suits the audience) strictly authentic to "${topic}".
 `;
     } else if (ageCategory === "14-16") {
       ageGuideline = `
 Target Age Group: 14–16 Years (High School / Advanced & Tricky)
 - Select challenging, advanced, sophisticated, or technical vocabulary suitable for 14 to 16 year olds.
-- Include distinctive, higher-level terminology and tricky spellings (mostly 6 to 12 letters) strictly authentic to "${topic}".
+- Include distinctive, higher-level terminology and tricky spellings (any length that suits the audience) strictly authentic to "${topic}".
 `;
     }
   }
@@ -84,12 +94,12 @@ Target Age Group: 14–16 Years (High School / Advanced & Tricky)
     const { easy = 0, medium = 0, hard = 0, tricky = 0 } = difficultyCounts;
     difficultyRequirement = `
 Word length / difficulty guidelines:
-- Desired breakdown if available: ~${easy} Easy (3-5 letters), ~${medium} Medium (6-7 letters), ~${hard} Hard (8-10 letters), ~${tricky} Tricky (distinctive/specialist terms).
-- CRITICAL FALLBACK RULE: If genuine, strictly relevant words DO NOT EXIST for a requested length (e.g. if you cannot find enough short/easy words for this topic), MOVE ON TO MEDIUM OR HARD WORDS. DO NOT EVER force short generic words, filler words, or words outside the topic! Strict topic relevance ALWAYS overrides the difficulty split. Every single word MUST strictly belong to "${topic}".
+- Rough mix requested: ~${easy} easier, ~${medium} medium, ~${hard} harder, ~${tricky} tricky (distinctive/specialist terms). Do not aim for any particular letter count.
+- Word length is free: use whatever length the real term has. Every single word MUST strictly belong to "${topic}".
 `;
   } else {
     difficultyRequirement = `
-Include a balanced mix of word lengths (4 to 10 letters) that are authentic to this topic.
+Include a balanced mix of word lengths that are authentic to this topic. Do not force any length.
 `;
   }
 
@@ -119,7 +129,8 @@ CRITICAL INSTRUCTIONS:
    - Output uppercase A-Z only (no spaces, hyphens, or special characters).
    - Multi-word names must be concatenated without spaces (e.g. TAJMAHAL, BIGBEN, ANGKORWAT).
    - Real, standard dictionary or proper noun names only; no typos or truncated words.
-   - Maximum 12 letters each to fit a 15x15 word search grid.
+   - Never output a fragment of a longer word or term. Each word must be complete as written.
+   - Each word must fit a 15x15 word search grid (at most 15 letters).
    - No duplicate words.
 
 4. FUN FACT (STRICTLY EXACTLY 1 RARE FACT IN 1 SENTENCE):

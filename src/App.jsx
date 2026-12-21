@@ -451,6 +451,7 @@ function WordControls({
   onGenerate,
   onClear,
   onPrint,
+  progress,
 }) {
   return (
     <div className="generate-controls">
@@ -490,6 +491,20 @@ function WordControls({
           </>
         )}
       </div>
+      {progress && (
+        <div className="progress-bar-wrap">
+          <div className="progress-bar-header">
+            <span>{progress.label}</span>
+            <span>{Math.round((progress.done / progress.total) * 100)}%</span>
+          </div>
+          <div className="progress-bar-track">
+            <div
+              className="progress-bar-fill"
+              style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
       {status && <div className="status-text">{status}</div>}
     </div>
   );
@@ -524,7 +539,6 @@ function WordList({ words, onDeleteWord, disabled }) {
         >
           <span className="checkbox" />
           <span className="word-text">{word}</span>
-          <span className="word-len">{word.length}</span>
           {onDeleteWord && (
             <button
               type="button"
@@ -926,6 +940,7 @@ function SudokuControls({
   onGenerate,
   onClear,
   onPrint,
+  progress,
 }) {
   return (
     <div className="sudoku-controls">
@@ -1002,6 +1017,20 @@ function SudokuControls({
           </>
         )}
       </div>
+      {progress && (
+        <div className="progress-bar-wrap">
+          <div className="progress-bar-header">
+            <span>{progress.label}</span>
+            <span>{Math.round((progress.done / progress.total) * 100)}%</span>
+          </div>
+          <div className="progress-bar-track">
+            <div
+              className="progress-bar-fill"
+              style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
       {status && <div className="status-text">{status}</div>}
     </div>
   );
@@ -1138,6 +1167,7 @@ export default function App() {
   const [hiddenAgeCategory, setHiddenAgeCategory] = useState("11-13");
   const [hiddenStatus, setHiddenStatus] = useState("");
   const [hiddenIsGenerating, setHiddenIsGenerating] = useState(false);
+  const [pdfProgress, setPdfProgress] = useState(null);
   const [hiddenError, setHiddenError] = useState(null);
   const [hiddenHistory, setHiddenHistory] = useState(() =>
     loadSavedHistory(HIDDEN_HISTORY_STORAGE_KEY),
@@ -1721,7 +1751,16 @@ export default function App() {
   // Print-ready vector output (bleed, crop marks, index tabs) comes from `npm run book`.
   const downloadPdf = async (filename) => {
     const pages = document.querySelectorAll(".page");
-    if (pages.length === 0) return;
+    if (pages.length === 0) {
+      const setErr =
+        tab === "words" ? setError : tab === "hidden" ? setHiddenError : setSudokuError;
+      setErr("Nothing to download yet. Generate puzzles first.");
+      return;
+    }
+    const progressKey = tab;
+    const total = pages.length;
+    const reportProgress = (done, label) =>
+      setPdfProgress({ key: progressKey, done, total, label });
 
     const setActiveStatus =
       tab === "words"
@@ -1744,6 +1783,7 @@ export default function App() {
 
     setActiveGenerating(true);
     setActiveStatus("Generating PDF (140x210mm)...");
+    reportProgress(0, "Preparing PDF");
     document.body.classList.add("exporting");
 
     try {
@@ -1758,6 +1798,9 @@ export default function App() {
       });
 
       for (let index = 0; index < pages.length; index++) {
+        reportProgress(index, `Rendering page ${index + 1} of ${total}`);
+        // Let the browser paint the progress bar before the heavy work.
+        await new Promise((resolve) => setTimeout(resolve, 0));
         const pageEl = pages[index];
         const canvas = await html2canvas(pageEl, {
           scale: 3,
@@ -1800,6 +1843,7 @@ export default function App() {
         });
       }
 
+      reportProgress(total, "Saving file");
       pdf.save(filename);
       setActiveStatus("PDF downloaded successfully!");
     } catch (err) {
@@ -1808,6 +1852,7 @@ export default function App() {
       setActiveStatus("");
     } finally {
       document.body.classList.remove("exporting");
+      setPdfProgress(null);
       setActiveGenerating(false);
     }
   };
@@ -1868,6 +1913,7 @@ export default function App() {
                 onGenerate={handleGenerateWords}
                 onClear={handleClearWords}
                 onPrint={() => downloadPdf("word-search-puzzles.pdf")}
+                progress={pdfProgress?.key === "words" ? pdfProgress : null}
               />
             </main>
           </>
@@ -1903,6 +1949,7 @@ export default function App() {
                 onGenerate={handleGenerateHiddenWords}
                 onClear={handleClearHiddenWords}
                 onPrint={() => downloadPdf("hidden-word-search-puzzles.pdf")}
+                progress={pdfProgress?.key === "hidden" ? pdfProgress : null}
               />
             </main>
           </>
@@ -1929,6 +1976,7 @@ export default function App() {
                 onGenerate={handleGenerateSudoku}
                 onClear={handleClearSudoku}
                 onPrint={() => downloadPdf("sudoku-puzzles.pdf")}
+                progress={pdfProgress?.key === "sudoku" ? pdfProgress : null}
               />
             </main>
           </>

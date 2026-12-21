@@ -473,6 +473,32 @@ button:disabled {
   color: #666;
   font-style: italic;
 }
+.progress-bar-wrap {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.progress-bar-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+}
+.progress-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
 .preview-area {
   flex: 1;
   overflow-y: auto;
@@ -638,8 +664,7 @@ button:disabled {
 .word-list {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(4, auto);
-  grid-auto-flow: column;
+  grid-auto-flow: row;
   column-gap: 4mm;
   row-gap: 3mm;
   width: 100%;
@@ -2067,15 +2092,15 @@ button:disabled {
   height: 2.8mm;
 }
 .word-item .word-delete-btn {
-  position: absolute;
-  right: -4.5mm;
-  top: 50%;
-  transform: translateY(-50%);
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-.word-item:hover .word-delete-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0 1mm;
+  border: none;
+  background: transparent;
+  color: #c0392b;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
   opacity: 1;
   pointer-events: auto;
 }

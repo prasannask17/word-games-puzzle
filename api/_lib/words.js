@@ -125,7 +125,7 @@ const wordValidityCache = new Map();
 
 async function isValidWordOrProperNoun(word) {
   const norm = String(word || "").toUpperCase().replace(/[^A-Z]/g, "");
-  if (!norm || norm.length < 3 || norm.length > 12) return false;
+  if (!norm || norm.length < 3 || norm.length > 15) return false;
   if (wordValidityCache.has(norm)) return wordValidityCache.get(norm);
 
   // Check against Datamuse spelling / dictionary API
@@ -152,7 +152,9 @@ async function isValidWordOrProperNoun(word) {
     if (res.ok) {
       const data = await res.json();
       const title = data?.[1]?.[0];
-      if (title && title.toUpperCase().replace(/[^A-Z]/g, "").includes(norm)) {
+      // Exact match only: a substring test let fragments like PROT or HYDR
+      // pass because Wikipedia returns "Proton" / "Hydrogen" for them.
+      if (title && title.toUpperCase().replace(/[^A-Z]/g, "") === norm) {
         wordValidityCache.set(norm, true);
         return true;
       }
@@ -182,7 +184,7 @@ async function filterValidWords(words) {
 function clean(raw) {
   const words = raw
     .map((word) => String(word).toUpperCase().replace(/[^A-Z]/g, ""))
-    .filter((word) => word.length >= 3 && word.length <= 12)
+    .filter((word) => word.length >= 3 && word.length <= 15)
     .filter((word) => !GENERIC.has(word.toLowerCase()))
     .filter((word) => !isInappropriate(word));
   return Array.from(new Set(words));
