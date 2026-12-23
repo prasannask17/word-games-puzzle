@@ -629,7 +629,6 @@ button:disabled {
   border: 1.5px solid var(--border-color);
   background: #ffffff;
   position: relative;
-  box-shadow: inset 0 0 0 1px var(--grid-line);
 }
 .puzzle-row {
   display: flex;
@@ -641,8 +640,8 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid var(--grid-line);
-  border-bottom: 1px solid var(--grid-line);
+  border-right: none;
+  border-bottom: none;
   font-family: Inter, sans-serif;
   font-size: 13.5px;
   font-weight: 700;
@@ -1687,15 +1686,9 @@ button:disabled {
   font-size: 13px;
   font-weight: 700;
   color: #0f1b2a;
-  border-right: 1px solid #e3e8ee;
-  border-bottom: 1px solid #e3e8ee;
+  border-right: none;
+  border-bottom: none;
   font-variation-settings: "opsz" 24;
-}
-.puzzle-page .puzzle-cell:nth-child(5n):not(:last-child) {
-  border-right: 1px solid #9aa6b2;
-}
-.puzzle-page .puzzle-row:nth-child(5n) .puzzle-cell {
-  border-bottom: 1px solid #9aa6b2;
 }
 .puzzle-page .puzzle-row:last-child .puzzle-cell {
   border-bottom: none;
@@ -1863,10 +1856,14 @@ button:disabled {
   left: -3mm;
 }
 
+#print-root {
+  display: none;
+}
+
 /* ===== Print: 166x236mm sheets = 140x210 trim + 3mm bleed + 10mm slug ===== */
 @media print {
   @page {
-    size: 166mm 236mm;
+    size: 140mm 210mm;
     margin: 0;
   }
   html,
@@ -1874,6 +1871,25 @@ button:disabled {
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
+  }
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+  /* Binding margins (as in the book layout): binding 16mm, outer 13mm, top 13mm, bottom 10mm. */
+  #print-root > .page:nth-child(odd) {
+    padding: 13mm 13mm 10mm 16mm !important;
+  }
+  #print-root > .page:nth-child(even) {
+    padding: 13mm 16mm 10mm 13mm !important;
+  }
+
+  /* Clean PDF: no index tabs and no crop-mark lines. */
+  .index-tab,
+  .page::after {
+    display: none !important;
+  }
+  #print-root {
+    display: block !important;
   }
   .preview-area,
   .page-preview-container,
@@ -1884,9 +1900,11 @@ button:disabled {
     overflow: visible !important;
   }
   .page {
-    margin: 13mm !important;
+    margin: 0 !important;
     box-shadow: none !important;
-    overflow: visible !important;
+    height: 210mm !important;
+    max-height: 210mm !important;
+    overflow: hidden !important;
     break-after: page;
     page-break-after: always;
   }
@@ -1917,18 +1935,6 @@ button:disabled {
       linear-gradient(#000, #000) 151mm 218mm / 5mm 0.2mm no-repeat,
       linear-gradient(#000, #000) 148mm 221mm / 0.2mm 5mm no-repeat;
   }
-}
-
-/* ===== Grid: no cell borders, only the 5x5 block dividers (as in the reference) ===== */
-.puzzle-page .puzzle-cell {
-  border-right: none;
-  border-bottom: none;
-}
-.puzzle-page .puzzle-cell:nth-child(5n):not(:last-child) {
-  border-right: 1px solid #c4cbd3;
-}
-.puzzle-page .puzzle-row:nth-child(5n):not(:last-child) .puzzle-cell {
-  border-bottom: 1px solid #c4cbd3;
 }
 
 /* ===== Word list: columns sized to their longest word, long words set smaller ===== */
@@ -1995,12 +2001,6 @@ button:disabled {
   color: #0f1b2a;
   font-size: 10px;
   font-weight: 700;
-}
-.solution-grid .puzzle-cell:nth-child(5n):not(:last-child) {
-  border-right: 0.6px solid #c4cbd3 !important;
-}
-.solution-grid .puzzle-row:nth-child(5n):not(:last-child) .puzzle-cell {
-  border-bottom: 0.6px solid #c4cbd3 !important;
 }
 
 /* ===== Did you know: fish icon in a white circle, label and italic fact beside it ===== */

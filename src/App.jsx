@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react";
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 import { generateWords } from "./lib/words.js";
 import {
   generateWordSearch,
@@ -1749,112 +1747,36 @@ export default function App() {
 
   // One-click download: each page is captured as an image into a 140x210mm PDF.
   // Print-ready vector output (bleed, crop marks, index tabs) comes from `npm run book`.
-  const downloadPdf = async (filename) => {
+  const downloadPdf = (filename) => {
     const pages = document.querySelectorAll(".page");
+    const setActiveStatus =
+      tab === "words" ? setStatus : tab === "hidden" ? setHiddenStatus : setSudokuStatus;
     if (pages.length === 0) {
       const setErr =
         tab === "words" ? setError : tab === "hidden" ? setHiddenError : setSudokuError;
       setErr("Nothing to download yet. Generate puzzles first.");
       return;
     }
-    const progressKey = tab;
-    const total = pages.length;
-    const reportProgress = (done, label) =>
-      setPdfProgress({ key: progressKey, done, total, label });
-
-    const setActiveStatus =
-      tab === "words"
-        ? setStatus
-        : tab === "hidden"
-        ? setHiddenStatus
-        : setSudokuStatus;
-    const setActiveError =
-      tab === "words"
-        ? setError
-        : tab === "hidden"
-        ? setHiddenError
-        : setSudokuError;
-    const setActiveGenerating =
-      tab === "words"
-        ? setIsGenerating
-        : tab === "hidden"
-        ? setHiddenIsGenerating
-        : setSudokuGenerating;
-
-    setActiveGenerating(true);
-    setActiveStatus("Generating PDF (140x210mm)...");
-    reportProgress(0, "Preparing PDF");
-    document.body.classList.add("exporting");
-
-    try {
-      // Sheet = 140x210 trim + 3mm bleed + 10mm slug (166x236mm); trim sits at 13mm.
-      const SHEET_W = 166;
-      const SHEET_H = 236;
-      const OFFSET = 13;
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: [SHEET_W, SHEET_H],
-      });
-
-      for (let index = 0; index < pages.length; index++) {
-        reportProgress(index, `Rendering page ${index + 1} of ${total}`);
-        // Let the browser paint the progress bar before the heavy work.
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        const pageEl = pages[index];
-        const canvas = await html2canvas(pageEl, {
-          scale: 3,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-        });
-        const image = canvas.toDataURL("image/jpeg", 1.0);
-        if (index > 0) {
-          pdf.addPage([SHEET_W, SHEET_H], "portrait");
-        }
-        pdf.addImage(image, "JPEG", OFFSET, OFFSET, 140, 210);
-
-        // Index tabs: vector rectangles, drawn across the trim edge into the bleed.
-        const pr = pageEl.getBoundingClientRect();
-        const scale = 140 / pr.width;
-        pdf.setFillColor(0, 0, 0);
-        pageEl.querySelectorAll(".index-tab").forEach((tabEl) => {
-          const r = tabEl.getBoundingClientRect();
-          pdf.rect(
-            OFFSET + (r.left - pr.left) * scale,
-            OFFSET + (r.top - pr.top) * scale,
-            r.width * scale,
-            r.height * scale,
-            "F",
-          );
-        });
-
-        // Crop marks: 5mm long, 0.2mm thick, starting 3mm outside the trim.
-        pdf.setDrawColor(0, 0, 0);
-        pdf.setLineWidth(0.2);
-        const corners = [
-          [OFFSET, OFFSET, -1, -1],
-          [OFFSET + 140, OFFSET, 1, -1],
-          [OFFSET, OFFSET + 210, -1, 1],
-          [OFFSET + 140, OFFSET + 210, 1, 1],
-        ];
-        corners.forEach(([x, y, dx, dy]) => {
-          pdf.line(x + dx * 3, y, x + dx * 8, y);
-          pdf.line(x, y + dy * 3, x, y + dy * 8);
-        });
-      }
-
-      reportProgress(total, "Saving file");
-      pdf.save(filename);
-      setActiveStatus("PDF downloaded successfully!");
-    } catch (err) {
-      console.error(err);
-      setActiveError("Failed to generate PDF: " + err.message);
-      setActiveStatus("");
-    } finally {
-      document.body.classList.remove("exporting");
-      setPdfProgress(null);
-      setActiveGenerating(false);
-    }
+    // Copy only the pages into a print-only container, so the browser prints just the books.
+    const root = document.createElement("div");
+    root.id = "print-root";
+    pages.forEach((pageEl) => {
+      const copy = pageEl.cloneNode(true);
+      copy.querySelectorAll(".no-print").forEach((el) => el.remove());
+      root.appendChild(copy);
+    });
+    document.body.appendChild(root);
+    const previousTitle = document.title;
+    // Browsers use the document title as the default file name when saving.
+    document.title = filename.replace(/\.pdf$/i, "");
+    const cleanup = () => {
+      root.remove();
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    setActiveStatus('In the print dialog choose "Save as PDF", paper size 140 x 210 mm, margins None, scale 100%, and tick "Background graphics".');
+    window.print();
   };
 
   return (
